@@ -1,0 +1,670 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { ComponentType } from 'preact';
+import Toolbar from './components/Toolbar';
+import StatusBar from './components/StatusBar';
+import DropZone from './components/DropZone';
+import Toast from './components/Toast';
+import DocSwitcher from './components/DocSwitcher';
+import SettingsModal from './components/SettingsModal';
+import CleanupModal from './components/CleanupModal';
+import DiffPanel from './components/DiffPanel';
+import OutlineModal from './components/OutlineModal';
+import HistoryModal from './components/HistoryModal';
+import SourceEditor from './editors/SourceEditor';
+import type { EditorController } from './editors/controller';
+import { useLazyComponent } from './lib/useLazyComponent';
+import Icon from './components/Icon';
+import { detectType } from './lib/detectType';
+import {
+  downloadText,
+  openFileDialog,
+  pickFileHandle,
+  pickSaveHandle,
+  readClipboardText,
+  readDroppedFile,
+  supportsFileSystemAccess,
+  writeFileHandle,
+  type OpenedFile,
+} from './lib/fileIO';
+import type { DocType, EditorPreferences, Snapshot, ViewMode } from './lib/types';
+import {
+  activeDocument,
+  activeId,
+  deleteDocument,
+  documents,
+  duplicateDocument,
+  flushPending,
+  initialize,
+  newDocument,
+  openDocument,
+  preferences,
+  ready,
+  renameDocument,
+  restoreSnapshot,
+  saveState,
+  setDocumentType,
+  setModeForViewport,
+  setPreference,
+  snapshotCurrent,
+  snapshots,
+  updateContent,
+  updateDocument,
+} from './state/store';
+import { requestPersistentStorage } from './state/storage';
+import { usePwa } from './state/pwa';
+
+type Panel = 'docs' | 'settings' | 'cleanup' | 'diff' | 'outline' | 'history' | null;
+
+interface RichEditorProps {
+  docId: string;
+  value: string;
+  preferences: EditorPreferences;
+  onChange: (value: string) => void;
+  controller: { current: EditorController | null };
+}
+
+interface LoadedRichEditor {
+  type: DocType;
+  Component: ComponentType<RichEditorProps>;
+}
+
+interface ToastState {
+  id: number;
+  message: string;
+  tone?: 'info' | 'error';
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+const isDesktopViewport = (): boolean =>
+  typeof window !== 'undefined' && window.matchMedia('(min-width: 900px)').matches;
+
+const loadPreviewPane = () => import('./editors/PreviewPane');
+
+export default function App() {
+  const doc = activeDocument.value;
+  const prefs = preferences.value;
+  const [panel, setPanel] = useState<Panel>(null);
+  const [isDesktop, setIsDesktop] = useState(isDesktopViewport);
+  const [richEditor, setRichEditor] = useState<LoadedRichEditor | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [fileHandle, setFileHandle] = useState<FileSystemFileHandle | null>(null);
+  const [sourceBackup, setSourceBackup] = useState<string | null>(null);
+
+  const sourceController = useRef<EditorController | null>(null);
+  const richController = useRef<EditorController | null>(null);
+  const sourcePane = useRef<HTMLDivElement>(null);
+  const richPane = useRef<HTMLDivElement>(null);
+  const pushTimer = useRef<number | undefined>(undefined);
+  const persistedOnce = useRef(false);
+
+  const pwa = usePwa();
+
+  const mode: ViewMode = useMemo(() => {
+    if (!isDesktop) return prefs.mobileMode === 'split' ? 'source' : prefs.mobileMode;
+    return prefs.desktopMode;
+  }, [isDesktop, prefs.mobileMode, prefs.desktopMode]);
+
+  const showSource = mode === 'source' || mode === 'split';
+  const showRich = mode === 'wysiwyg' || mode === 'split';
+  const showPreview = mode === 'preview';
+
+  const PreviewPane = useLazyComponent<{ type: DocType; content: string }>(
+    loadPreviewPane,
+    showPreview,
+  );
+
+  const notify = (message: string, options?: Omit<ToastState, 'id' | 'message'>) => {
+    setToast({ id: Date.now(), message, ...options });
+  };
+
+  useEffect(() => {
+    void initialize();
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 900px)');
+    const update = () => setIsDesktop(media.matches);
+    update();
+    media.addEventListener('change', update);
+    window.addEventListener('resize', update);
+    return () => {
+      media.removeEventListener('change', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const resolved = prefs.theme === 'system' ? (media.matches ? 'dark' : 'light') : prefs.theme;
+      root.dataset.theme = resolved;
+    };
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [prefs.theme]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--editor-font-size', `${prefs.fontSize}px`);
+    root.style.setProperty('--font-ui', prefs.fontFamily === 'mono' ? 'var(--font-mono)' : '');
+  }, [prefs.fontSize, prefs.fontFamily]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
+    const onHide = () => void flushPending();
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (persistedOnce.current) return;
+    const request = () => {
+      persistedOnce.current = true;
+      void requestPersistentStorage();
+    };
+    window.addEventListener('pointerdown', request, { once: true });
+    return () => window.removeEventListener('pointerdown', request);
+  }, []);
+
+  // Lazy-load the rich text engine only when the current layout needs it.
+  useEffect(() => {
+    const docType = doc?.type;
+    if (!docType || !showRich) return;
+    if (richEditor?.type === docType) return;
+    let cancelled = false;
+    const loader =
+      docType === 'markdown'
+        ? import('./editors/MarkdownWysiwyg')
+        : import('./editors/HtmlWysiwyg');
+    void loader.then((module) => {
+      if (cancelled) return;
+      setRichEditor({ type: docType, Component: module.default });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [doc?.type, showRich, richEditor?.type]);
+
+  useEffect(() => {
+    if (showRich) setSourceBackup((current) => current ?? doc?.content ?? null);
+    // Only capture the backup when entering a rich mode, not on every keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
+  useEffect(() => {
+    setFileHandle(null);
+  }, [doc?.id]);
+
+  const typeFromName = (name: string, content: string): DocType => {
+    if (/\.html?$/i.test(name)) return 'html';
+    if (/\.(md|markdown|mdown|txt)$/i.test(name)) return 'markdown';
+    return detectType(content);
+  };
+
+  const loadDocument = (file: OpenedFile, handle?: FileSystemFileHandle | null) => {
+    const type = typeFromName(file.name, file.content);
+    const created = newDocument(type, file.content, file.name);
+    updateDocument(created.id, { originalContent: file.content });
+    setFileHandle(handle ?? null);
+    setPanel(null);
+    notify(`Opened ${file.name}`, { tone: 'info' });
+    return created;
+  };
+
+  const handleOpen = async () => {
+    if (supportsFileSystemAccess()) {
+      const handle = await pickFileHandle();
+      if (handle) {
+        const file = await handle.getFile();
+        loadDocument({ name: file.name, content: await file.text() }, handle);
+        return;
+      }
+    }
+    const file = await openFileDialog();
+    if (file) loadDocument(file);
+  };
+
+  const handlePaste = async () => {
+    const text = await readClipboardText();
+    if (!text || !text.trim()) {
+      notify('Clipboard is empty or access was denied. Paste directly into the editor instead.', {
+        tone: 'error',
+      });
+      return;
+    }
+    const type = detectType(text);
+    const created = newDocument(type, text, type === 'markdown' ? 'pasted.md' : 'pasted.html');
+    updateDocument(created.id, { originalContent: text });
+    notify(`Pasted as ${type === 'markdown' ? 'Markdown' : 'HTML'}`);
+  };
+
+  const handleDrop = async (files: File[]) => {
+    const file = files[0];
+    if (!file) return;
+    loadDocument(await readDroppedFile(file));
+  };
+
+  const handleDownload = () => {
+    if (!doc) return;
+    downloadText(doc.name, doc.content, doc.type);
+  };
+
+  const handleExportHtml = async () => {
+    if (!doc) return;
+    if (doc.type === 'html') {
+      downloadText(doc.name, doc.content, 'html');
+      return;
+    }
+    const [{ markdownToStandaloneHtml }, { default: tokens }, { default: previewCss }] =
+      await Promise.all([
+        import('./lib/markdown'),
+        import('./styles/tokens.css?raw'),
+        import('./styles/preview.css?raw'),
+      ]);
+    const baseName = doc.name.replace(/\.(md|markdown)$/i, '');
+    downloadText(
+      `${baseName}.html`,
+      markdownToStandaloneHtml(doc.content, baseName, `${tokens}\n${previewCss}`),
+      'html',
+    );
+  };
+
+  const handleConvertToMarkdown = async () => {
+    if (!doc) return;
+    const { htmlToMarkdown } = await import('./lib/htmlToMd');
+    const markdown = await htmlToMarkdown(doc.content);
+    void snapshotCurrent('pre-cleanup');
+    setDocumentType('markdown');
+    updateContent(markdown);
+    setRichEditor(null);
+    notify('Converted HTML to Markdown');
+  };
+
+  const handleConvertToHtml = async () => {
+    if (!doc) return;
+    const [{ markdownToStandaloneHtml }, { default: tokens }, { default: previewCss }] =
+      await Promise.all([
+        import('./lib/markdown'),
+        import('./styles/tokens.css?raw'),
+        import('./styles/preview.css?raw'),
+      ]);
+    const baseName = doc.name.replace(/\.(md|markdown)$/i, '');
+    void snapshotCurrent('pre-cleanup');
+    setDocumentType('html');
+    updateContent(markdownToStandaloneHtml(doc.content, baseName, `${tokens}\n${previewCss}`));
+    setRichEditor(null);
+    notify('Converted Markdown to HTML');
+  };
+
+  const handlePrint = () => {
+    if (!doc) return;
+    setModeForViewport('preview', isDesktop);
+    setTimeout(() => window.print(), 250);
+  };
+
+  const handleSaveInPlace = async () => {
+    if (!doc) return;
+    let handle = fileHandle;
+    if (!handle) {
+      handle = await pickSaveHandle(doc.name);
+      if (!handle) {
+        downloadText(doc.name, doc.content, doc.type);
+        return;
+      }
+      setFileHandle(handle);
+    }
+    const ok = await writeFileHandle(handle, doc.content);
+    notify(ok ? `Saved ${handle.name}` : 'Could not write to that file', {
+      tone: ok ? 'info' : 'error',
+    });
+  };
+
+  const handleTypeChange = (type: DocType) => {
+    setDocumentType(type);
+    setRichEditor(null);
+  };
+
+  const handleCleanupApply = (next: string) => {
+    void snapshotCurrent('pre-cleanup');
+    updateContent(next);
+    notify('Cleaned AI output applied');
+  };
+
+  const handleOutlineJump = (index: number, entry: { line: number }) => {
+    if (showSource) {
+      sourceController.current?.goToLine(entry.line);
+      return;
+    }
+    if (showRich) {
+      richController.current?.goToHeading?.(index);
+      return;
+    }
+    setModeForViewport('source', isDesktop);
+    setTimeout(() => sourceController.current?.goToLine(entry.line), 50);
+  };
+
+  const cycleTheme = () => {
+    const order = ['system', 'light', 'dark'] as const;
+    const next = order[(order.indexOf(prefs.theme) + 1) % order.length] ?? 'system';
+    setPreference('theme', next);
+  };
+
+  const handleSourceChange = (value: string) => {
+    updateContent(value);
+    window.clearTimeout(pushTimer.current);
+    pushTimer.current = window.setTimeout(() => {
+      if (richPane.current?.contains(document.activeElement)) return;
+      richController.current?.setValue(value);
+    }, 200);
+  };
+
+  const handleRichChange = (value: string) => {
+    updateContent(value);
+    if (sourcePane.current?.contains(document.activeElement)) return;
+    sourceController.current?.setValue(value);
+  };
+
+  const shortcutHandlers = useRef({ save: handleSaveInPlace, open: handleOpen });
+  shortcutHandlers.current = { save: handleSaveInPlace, open: handleOpen };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const meta = event.metaKey || event.ctrlKey;
+      if (!meta) return;
+      const key = event.key.toLowerCase();
+      if (key === 's') {
+        event.preventDefault();
+        void shortcutHandlers.current.save();
+      } else if (key === 'o') {
+        event.preventDefault();
+        void shortcutHandlers.current.open();
+      } else if (key === 'f' && showSource) {
+        event.preventDefault();
+        sourceController.current?.openSearch();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showSource]);
+
+  // PWA share target and file handler launch queue.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('share') === '1') {
+      const shared = [params.get('text') ?? '', params.get('url') ?? ''].filter(Boolean).join('\n\n');
+      if (shared.trim()) {
+        newDocument(detectType(shared), shared, 'shared.md');
+        window.history.replaceState({}, '', '/');
+      }
+    }
+
+    if (window.launchQueue) {
+      window.launchQueue.setConsumer((launchParams) => {
+        void (async () => {
+          for (const handle of launchParams.files ?? []) {
+            const file = await handle.getFile();
+            loadDocument({ name: file.name, content: await file.text() }, handle);
+          }
+        })();
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!ready.value || !doc) {
+    return (
+      <div class="app">
+        <div class="empty-hint">
+          <p>Loading your local workspace…</p>
+        </div>
+      </div>
+    );
+  }
+
+  const RichEditor = richEditor?.type === doc.type ? richEditor.Component : null;
+  const richReady = Boolean(RichEditor);
+
+  return (
+    <div class="app">
+      <Toolbar
+        doc={doc}
+        mode={mode}
+        isDesktop={isDesktop}
+        theme={prefs.theme}
+        onModeChange={(next) => setModeForViewport(next, isDesktop)}
+        onRename={(name) => renameDocument(doc.id, name)}
+        onTypeChange={handleTypeChange}
+        onNew={() => newDocument('markdown')}
+        onOpen={() => void handleOpen()}
+        onPaste={() => void handlePaste()}
+        onDownload={handleDownload}
+        onExportHtml={() => void handleExportHtml()}
+        onPrint={handlePrint}
+        onSaveInPlace={() => void handleSaveInPlace()}
+        onConvertToMarkdown={() => void handleConvertToMarkdown()}
+        onConvertToHtml={() => void handleConvertToHtml()}
+        onOpenPanel={setPanel}
+        onToggleTheme={cycleTheme}
+        onInstall={pwa.install}
+        canInstall={pwa.canInstall}
+        hasFileHandle={fileHandle !== null}
+      />
+
+      {!isDesktop ? (
+        <div class="mobile-modes">
+          <div class="segmented" role="group" aria-label="View mode">
+            {(['source', 'wysiwyg', 'preview'] as ViewMode[]).map((candidate) => (
+              <button
+                key={candidate}
+                type="button"
+                aria-pressed={mode === candidate}
+                onClick={() => setModeForViewport(candidate, isDesktop)}
+              >
+                {candidate === 'wysiwyg' ? 'Rich' : candidate[0]?.toUpperCase() + candidate.slice(1)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      <main class="workspace" data-layout={isDesktop && mode === 'split' ? 'split' : 'single'}>
+        {showSource ? (
+          <section class="pane" ref={sourcePane} data-active={mode === 'source'}>
+            <div class="pane__head">
+              <span>Source</span>
+              <div class="pane__head-spacer" />
+              <button
+                type="button"
+                class="btn btn--ghost btn--sm"
+                onClick={() => sourceController.current?.openSearch()}
+              >
+                <Icon name="search" size={14} />
+                Find
+              </button>
+            </div>
+            <div class="pane__body pane__body--flush">
+              <SourceEditor
+                docId={`${doc.id}-${doc.type}`}
+                type={doc.type}
+                value={doc.content}
+                preferences={prefs}
+                onChange={handleSourceChange}
+                controller={sourceController}
+              />
+            </div>
+          </section>
+        ) : null}
+
+        {showRich ? (
+          <section class="pane" ref={richPane} data-active={mode === 'wysiwyg'}>
+            <div class="pane__head">
+              <span>{doc.type === 'markdown' ? 'Rich text' : 'HTML visual'}</span>
+              <div class="pane__head-spacer" />
+              {sourceBackup !== null && sourceBackup !== doc.content ? (
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--sm"
+                  title="Restore the raw source captured before switching modes"
+                  onClick={() => {
+                    updateContent(sourceBackup);
+                    richController.current?.setValue(sourceBackup);
+                    notify('Restored raw source');
+                  }}
+                >
+                  Revert source
+                </button>
+              ) : null}
+            </div>
+            <div class="pane__body pane__body--flush">
+              {RichEditor && richReady ? (
+                <RichEditor
+                  key={`${doc.id}-${doc.type}`}
+                  docId={`${doc.id}-${doc.type}`}
+                  value={doc.content}
+                  preferences={prefs}
+                  onChange={handleRichChange}
+                  controller={richController}
+                />
+              ) : (
+                <p class="pane__loading">Loading editor…</p>
+              )}
+            </div>
+          </section>
+        ) : null}
+
+        {showPreview ? (
+          <section class="pane" data-active="true" data-print="true">
+            <div class="pane__head">
+              <span>Preview</span>
+              <div class="pane__head-spacer" />
+              <button type="button" class="btn btn--ghost btn--sm" onClick={() => window.print()}>
+                <Icon name="download" size={14} />
+                Print / PDF
+              </button>
+            </div>
+            <div class="pane__body">
+              {PreviewPane ? (
+                <PreviewPane type={doc.type} content={doc.content} />
+              ) : (
+                <p class="pane__loading">Loading preview…</p>
+              )}
+            </div>
+          </section>
+        ) : null}
+      </main>
+
+      <StatusBar content={doc.content} type={doc.type} mode={mode} saveState={saveState.value} />
+
+      <DropZone onFiles={(files) => void handleDrop(files)} />
+
+      {panel === 'docs' ? (
+        <DocSwitcher
+          documents={documents.value}
+          activeId={activeId.value}
+          onSelect={openDocument}
+          onNew={(type) => newDocument(type)}
+          onDuplicate={(id) => duplicateDocument(id)}
+          onDelete={deleteDocument}
+          onRename={renameDocument}
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
+
+      {panel === 'settings' ? (
+        <SettingsModal
+          preferences={prefs}
+          onChange={setPreference}
+          onRequestPersistentStorage={() => {
+            void requestPersistentStorage().then((granted) =>
+              notify(granted ? 'Persistent storage granted' : 'Storage request was not granted'),
+            );
+          }}
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
+
+      {panel === 'cleanup' ? (
+        <CleanupModal
+          content={doc.content}
+          type={doc.type}
+          onApply={handleCleanupApply}
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
+
+      {panel === 'diff' && doc.originalContent ? (
+        <DiffPanel
+          original={doc.originalContent}
+          current={doc.content}
+          onRevert={(next) => {
+            updateContent(next);
+            notify('Document updated from diff');
+          }}
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
+
+      {panel === 'outline' ? (
+        <OutlineModal
+          content={doc.content}
+          type={doc.type}
+          onJump={handleOutlineJump}
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
+
+      {panel === 'history' ? (
+        <HistoryModal
+          snapshots={snapshots.value}
+          onRestore={(snapshot: Snapshot) => {
+            restoreSnapshot(snapshot);
+            notify('Snapshot restored');
+          }}
+          onSnapshot={() => {
+            void snapshotCurrent('manual').then(() => notify('Snapshot saved'));
+          }}
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
+
+      <div class="toasts">
+        {pwa.needRefresh ? (
+          <Toast
+            message="A new version is available."
+            actionLabel="Reload"
+            onAction={pwa.update}
+            onDismiss={pwa.dismissUpdate}
+          />
+        ) : null}
+        {pwa.offlineReady ? (
+          <Toast
+            message="Ready to work offline."
+            onDismiss={pwa.dismissOffline}
+          />
+        ) : null}
+        {toast ? (
+          <Toast
+            key={toast.id}
+            message={toast.message}
+            tone={toast.tone}
+            actionLabel={toast.actionLabel}
+            onAction={toast.onAction}
+            onDismiss={() => setToast(null)}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}

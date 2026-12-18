@@ -1,0 +1,202 @@
+/* Typography for rendered Markdown (preview + standalone export share these rules). */
+
+.preview-prose {
+  max-width: 72ch;
+  margin: 0 auto;
+  color: var(--base-content);
+  font-size: var(--editor-font-size);
+  line-height: var(--editor-line-height);
+}
+
+.preview-prose > *:first-child {
+  margin-top: 0;
+}
+
+.preview-prose h1,
+.preview-prose h2,
+.preview-prose h3,
+.preview-prose h4 {
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  margin: 1.6em 0 0.6em;
+}
+
+.preview-prose h1 {
+  font-size: 1.8em;
+}
+
+.preview-prose h2 {
+  font-size: 1.4em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--border);
+}
+
+.preview-prose h3 {
+  font-size: 1.18em;
+}
+
+.preview-prose p,
+.preview-prose ul,
+.preview-prose ol,
+.preview-prose blockquote,
+.preview-prose table {
+  margin: 0.85em 0;
+}
+
+.preview-prose ul,
+.preview-prose ol {
+  padding-left: 1.4em;
+}
+
+.preview-prose li + li {
+  margin-top: 0.25em;
+}
+
+.preview-prose li > input[type='checkbox'] {
+  margin-right: 0.45em;
+}
+
+.preview-prose blockquote {
+  border-left: 3px solid var(--brand);
+  margin-left: 0;
+  padding: 0.1em 0 0.1em 1em;
+  color: var(--muted-content);
+}
+
+.preview-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--base-200);
+  border-radius: 4px;
+  padding: 0.12em 0.34em;
+}
+
+.preview-prose pre {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+}
+
+.preview-prose pre code {
+  background: none;
+  padding: 0;
+  font-size: 0.86em;
+  line-height: 1.6;
+}
+
+.preview-prose table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.94em;
+  display: block;
+  overflow-x: auto;
+}
+
+.preview-prose th,
+.preview-prose td {
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.preview-prose th {
+  background: var(--surface-sunken);
+  font-weight: 700;
+}
+
+.preview-prose a {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.preview-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.6em 0;
+}
+
+.preview-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.preview-prose input[type='checkbox'] {
+  accent-color: var(--brand);
+}
+
+/* highlight.js token colors, theme-aware */
+.preview-prose .hljs-comment,
+.preview-prose .hljs-quote {
+  color: var(--muted-content);
+  font-style: italic;
+}
+
+.preview-prose .hljs-keyword,
+.preview-prose .hljs-selector-tag,
+.preview-prose .hljs-literal,
+.preview-prose .hljs-section,
+.preview-prose .hljs-doctag,
+.preview-prose .hljs-type,
+.preview-prose .hljs-name,
+.preview-prose .hljs-strong {
+  color: oklch(0.5 0.19 300);
+}
+
+.preview-prose .hljs-string,
+.preview-prose .hljs-regexp,
+.preview-prose .hljs-addition,
+.preview-prose .hljs-attribute,
+.preview-prose .hljs-meta .hljs-string {
+  color: oklch(0.48 0.14 155);
+}
+
+.preview-prose .hljs-number,
+.preview-prose .hljs-symbol,
+.preview-prose .hljs-bullet,
+.preview-prose .hljs-variable,
+.preview-prose .hljs-template-variable,
+.preview-prose .hljs-link,
+.preview-prose .hljs-selector-attr,
+.preview-prose .hljs-selector-pseudo {
+  color: oklch(0.55 0.16 40);
+}
+
+.preview-prose .hljs-title,
+.preview-prose .hljs-title.class_,
+.preview-prose .hljs-title.function_,
+.preview-prose .hljs-built_in,
+.preview-prose .hljs-attr {
+  color: var(--brand);
+}
+
+.preview-prose .hljs-meta,
+.preview-prose .hljs-deletion {
+  color: var(--danger);
+}
+
+:root[data-theme='dark'] .preview-prose .hljs-keyword,
+:root[data-theme='dark'] .preview-prose .hljs-selector-tag,
+:root[data-theme='dark'] .preview-prose .hljs-literal,
+:root[data-theme='dark'] .preview-prose .hljs-section,
+:root[data-theme='dark'] .preview-prose .hljs-type,
+:root[data-theme='dark'] .preview-prose .hljs-name {
+  color: oklch(0.78 0.14 300);
+}
+
+:root[data-theme='dark'] .preview-prose .hljs-string,
+:root[data-theme='dark'] .preview-prose .hljs-regexp,
+:root[data-theme='dark'] .preview-prose .hljs-addition,
+:root[data-theme='dark'] .preview-prose .hljs-attribute {
+  color: oklch(0.8 0.14 155);
+}
+
+:root[data-theme='dark'] .preview-prose .hljs-number,
+:root[data-theme='dark'] .preview-prose .hljs-symbol,
+:root[data-theme='dark'] .preview-prose .hljs-bullet,
+:root[data-theme='dark'] .preview-prose .hljs-variable {
+  color: oklch(0.82 0.13 60);
+}

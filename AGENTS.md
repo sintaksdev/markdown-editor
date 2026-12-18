@@ -1,0 +1,44 @@
+# Agent Instructions
+
+This repository owns the standalone Markdown and HTML editor for `sintaks.dev`, served at
+`editor.sintaks.dev`. It is a static, local-first PWA: no backend, no accounts, no telemetry.
+
+## Product direction
+
+- Keep the app fast and small. Initial JS must stay under 250 kB gzipped (`pnpm check:bundle`);
+  rich-text, highlighting, diff, and conversion code must stay in lazy chunks.
+- Optimize for AI-generated content: messy Markdown, whole-response code fences, and full HTML
+  documents (`<head>`, `<title>`, `<style>` preserved while `<body>` is edited).
+- Desktop and mobile are both first-class: desktop defaults to split source + rich text, mobile to
+  source mode with a segmented switcher.
+- Use the approved brand anchors: blue `#0062e1`, white, and near-black `#14181f`. Tokens live in
+  `src/styles/tokens.css`; no raw hex in components.
+
+## Architecture rules
+
+- One canonical string per document (`DocumentRecord.content` + `type`). Never persist editor
+  JSON or DOM state as the source of truth.
+- Keep Markdown rendering sanitized (DOMPurify) and HTML previews inside a sandboxed iframe with a
+  strict CSP. Do not add a script-enabled preview without an explicit, confirmed user action.
+- Keep the HTML WYSIWYG behind `src/editors/htmlAdapter.ts`.
+- Cleanup transforms in `src/lib/cleanup/` stay pure functions with unit tests.
+
+## Verification
+
+A task is complete when all of these pass:
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+pnpm check:bundle
+```
+
+Run `pnpm test:e2e` for flows that touch editing, persistence, or downloads. Check keyboard access
+and both viewport sizes (390 px and 1280 px) for UI changes.
+
+## Content accuracy
+
+Keep public claims consistent with the shipped behaviour. Do not add provider promises, pricing
+claims, or internal operational details to this repository.

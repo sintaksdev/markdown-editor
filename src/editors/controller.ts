@@ -1,0 +1,11 @@
+export interface EditorController {
+  setValue: (value: string) => void;
+  getValue: () => string;
+  focus: () => void;
+  goToLine: (line: number) => void;
+  openSearch: () => void;
+  insertText?: (text: string) => void;
+  runCommand?: (command: string, value?: string) => void;
+  queryState?: (command: string, value?: string) => boolean;
+  goToHeading?: (index: number) => void;
+}
