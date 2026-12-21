@@ -147,6 +147,11 @@ DEPLOY_DRY_RUN=1 pnpm deploy   # print commands without uploading
 
 Credentials come from the named AWS profile and never live in this repository.
 
+One manual edge step: the bucket root is a denied listing, so Cloudflare needs a rewrite for the
+bare domain — a static URL rewrite (Transform Rule) of `/` to `/index.html`. Every other path
+passes through unchanged. The deploy also uploads the root document under the literal key `/`,
+the `www.sintaks.dev` convention, so a rewrite to `//` works too.
+
 ## Documentation
 
 - `ROADMAP.md`: product vision, phases, risks.

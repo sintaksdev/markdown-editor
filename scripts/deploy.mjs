@@ -78,40 +78,59 @@ const upload = async (file, key, contentType) => {
 
 // Create the bucket on first deploy and apply the same public-read policy the
 // other sintaks.dev sites use; the CDN in front of the bucket reads objects
-// anonymously. Both steps are idempotent.
+// anonymously. The policy is applied on every deploy, not just at creation:
+// is3 answers create-bucket with a response awscli cannot parse, so the first
+// run can create the bucket and then die before the policy step.
+const bucketPolicy = JSON.stringify({
+  Version: "2012-10-17",
+  Statement: [
+    {
+      Sid: "PublicReadWebsiteObjects",
+      Effect: "Allow",
+      Principal: "*",
+      Action: "s3:GetObject",
+      Resource: `arn:aws:s3:::${bucket}/*`,
+    },
+  ],
+});
+
+const bucketExists = () => {
+  try {
+    execFileSync("aws", ["s3api", "head-bucket", "--bucket", bucket, ...baseArgs], {
+      stdio: "pipe",
+    });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const ensureBucket = () => {
   if (dryRun) {
     console.log(`would ensure bucket ${bucket} exists with public-read policy`);
     return;
   }
-  try {
-    execFileSync('aws', ['s3api', 'head-bucket', '--bucket', bucket, ...baseArgs], {
-      stdio: 'pipe',
-    });
-    console.log(`bucket ${bucket} exists`);
-  } catch {
+  if (!bucketExists()) {
     console.log(`creating bucket ${bucket}`);
-    execFileSync('aws', ['s3api', 'create-bucket', '--bucket', bucket, ...baseArgs], {
-      stdio: 'inherit',
-    });
-    const policy = JSON.stringify({
-      Version: '2012-10-17',
-      Statement: [
-        {
-          Sid: 'PublicReadWebsiteObjects',
-          Effect: 'Allow',
-          Principal: '*',
-          Action: 's3:GetObject',
-          Resource: `arn:aws:s3:::${bucket}/*`,
-        },
-      ],
-    });
-    execFileSync(
-      'aws',
-      ['s3api', 'put-bucket-policy', '--bucket', bucket, '--policy', policy, ...baseArgs],
-      { stdio: 'inherit' },
-    );
+    try {
+      execFileSync("aws", ["s3api", "create-bucket", "--bucket", bucket, ...baseArgs], {
+        stdio: "inherit",
+      });
+    } catch (err) {
+      // is3 often creates the bucket but returns an empty body that awscli
+      // fails to parse; treat the create as successful only if the bucket is
+      // really there afterwards.
+      if (!bucketExists()) throw err;
+      console.warn("create-bucket reported an error but the bucket exists; continuing");
+    }
+  } else {
+    console.log(`bucket ${bucket} exists`);
   }
+  execFileSync(
+    "aws",
+    ["s3api", "put-bucket-policy", "--bucket", bucket, "--policy", bucketPolicy, ...baseArgs],
+    { stdio: "inherit" },
+  );
 };
 
 const start = Date.now();
