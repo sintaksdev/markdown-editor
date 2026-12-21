@@ -6,7 +6,7 @@ const execFileAsync = promisify(execFile);
 
 const endpoint = process.env.S3_ENDPOINT ?? 'https://is3.cloudhost.id';
 const region = process.env.S3_REGION ?? 'ap-southeast-3';
-const profile = process.env.S3_PROFILE ?? 'sintaks';
+const profile = process.env.S3_PROFILE ?? 'markdown.ai.id';
 const bucket = process.env.S3_BUCKET ?? 'markdown.ai.id';
 const dryRun = process.env.DEPLOY_DRY_RUN === '1';
 const uploadTimeoutMs = Math.max(5_000, Number(process.env.S3_UPLOAD_TIMEOUT_MS ?? 60_000));
