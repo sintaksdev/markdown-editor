@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-21
+
+First public release. The editor is live at <https://markdown.ai.id>.
+
 ### Added
 
 - Mermaid diagram rendering in preview, theme-aware and offline-capable
@@ -32,3 +36,6 @@ All notable changes to this project are documented here. The format follows
   origin-tagged content sync model
 - Capitalized ` ```Mermaid ` fences now render
 - Split-view pane alignment, task checkbox alignment, gutter typography
+
+[Unreleased]: https://github.com/sintaksdev/markdown-editor/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/sintaksdev/markdown-editor/releases/tag/v0.1.0
