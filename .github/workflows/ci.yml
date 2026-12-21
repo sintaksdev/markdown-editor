@@ -15,9 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # No version here: package.json's packageManager field is the single
+      # source of truth, and the action reads it automatically.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 12
 
       - uses: actions/setup-node@v4
         with:
@@ -37,9 +37,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # No version here: package.json's packageManager field is the single
+      # source of truth, and the action reads it automatically.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 12
 
       - uses: actions/setup-node@v4
         with:
@@ -74,9 +74,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # No version here: package.json's packageManager field is the single
+      # source of truth, and the action reads it automatically.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 12
 
       - uses: actions/setup-node@v4
         with:
