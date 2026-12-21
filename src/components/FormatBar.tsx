@@ -43,10 +43,6 @@ const GROUP_MISC: ButtonSpec[] = [
   { command: 'link', label: 'Add or edit link', icon: 'link' },
 ];
 
-const GROUP_HISTORY: ButtonSpec[] = [
-  { command: 'undo', label: 'Undo', icon: 'undo' },
-  { command: 'redo', label: 'Redo', icon: 'redo' },
-];
 
 export default function FormatBar({ isActive, onCommand, html = false }: FormatBarProps) {
   const renderButton = (spec: ButtonSpec) => {
@@ -65,7 +61,7 @@ export default function FormatBar({ isActive, onCommand, html = false }: FormatB
         data-tooltip={label}
         aria-label={label}
         aria-pressed={
-          ['table', 'image', 'rule', 'undo', 'redo'].includes(spec.command) ||
+          ['table', 'image', 'rule'].includes(spec.command) ||
           (html && spec.command === 'link')
             ? undefined
             : active
@@ -91,8 +87,6 @@ export default function FormatBar({ isActive, onCommand, html = false }: FormatB
       {GROUP_BLOCKS.map(renderButton)}
       <span class="formatbar__sep" />
       {GROUP_MISC.map(renderButton)}
-      <span class="formatbar__sep" />
-      {GROUP_HISTORY.map(renderButton)}
     </div>
   );
 }

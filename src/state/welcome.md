@@ -4,7 +4,7 @@ Open, edit, and share Markdown or HTML. This is a real, editable document: try t
 
 ## Start here
 
-1. **Open** a local file or **Paste** clipboard text into a new document. To edit this page instead, paste directly into **Source**.
+1. **Open** a local file, or use **Paste → Paste as new document** for clipboard text. To edit this page instead, paste directly into **Source**; **Paste as plain text** drops formatting.
 2. Choose **Edit → Clean AI output** for a chat response. Review the suggested changes before applying them.
 3. **Preview** the result, then choose **Export → Download copy** to save the file. The same menu has standalone HTML and **Print / Save as PDF**; clipboard formats live in the **Export** panel.
 
@@ -56,6 +56,6 @@ And here's a little math: $a^2 + b^2 = c^2$.
 
 ## Where your work lives
 
-**Saved locally** means changes are saved in this browser, not written back to the file you opened. Use **Download** for a backup before clearing browser data or switching devices. The editor doesn't upload your documents.
+**Saved locally** means changes are saved in this browser, not written back to the file you opened. Use **Export → Download copy** for a backup before clearing browser data or switching devices. The editor doesn't upload your documents.
 
 > Keyboard shortcuts: **Cmd/Ctrl+S** saves a copy and **Cmd/Ctrl+F** finds in Source. Editor actions use **Alt/Option+Shift**: **O** opens a file, **N** starts a document, **E** opens Export, and **K** lists every shortcut. Keys the browser owns, like Cmd/Ctrl+O, N, T, W and P, are left alone.

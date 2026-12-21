@@ -6,14 +6,17 @@ test('loads and edits with the network disabled after install', async ({ page, c
     await navigator.serviceWorker.ready;
   });
 
-  // Wait until Workbox has precached the shell and the lazy chunks.
+  // Wait until Workbox has precached the lazy chunks, not just the shell:
+  // index.html lands first, and going offline before the rest finishes
+  // leaves the preview chunk missing.
   await page.waitForFunction(
     async () => {
-      const names = await caches.keys();
-      if (names.length === 0) return false;
-      const cache = await caches.open(names[0] as string);
-      const keys = await cache.keys();
-      return keys.some((request) => request.url.endsWith('index.html'));
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        const keys = await cache.keys();
+        if (keys.some((request) => request.url.includes('PreviewPane'))) return true;
+      }
+      return false;
     },
     undefined,
     { timeout: 20_000 },

@@ -11,6 +11,7 @@ import type { EditorPreferences } from '../lib/types';
 import type { EditorController } from './controller';
 import type { ContentOrigin } from './SourceEditor';
 import FormatBar from '../components/FormatBar';
+import { plainTextToHtml } from '../lib/pasteText';
 
 interface Props {
   docId: string;
@@ -121,7 +122,22 @@ export default function MarkdownWysiwyg({
           editor.chain().focus().setImage({ src: embed.src, alt: embed.alt }).run();
           return;
         }
-        editor.chain().focus().insertContent({ type: 'mediaBlock', attrs: { kind: embed.kind, src: embed.src } }).run();
+        editor
+          .chain()
+          .focus()
+          .insertContent({ type: 'mediaBlock', attrs: { kind: embed.kind, src: embed.src } })
+          .run();
+      },
+      insertHtml: (html) => {
+        editor.chain().focus().insertContent(html).run();
+      },
+      insertText: (text) => {
+        editor.chain().focus().insertContent(plainTextToHtml(text)).run();
+      },
+      runCommand: (command) => {
+        const chain = editor.chain().focus();
+        if (command === 'undo') chain.undo().run();
+        else if (command === 'redo') chain.redo().run();
       },
       queryState: (command, commandValue) => {
         if (command === 'heading') {
@@ -168,7 +184,10 @@ export default function MarkdownWysiwyg({
       editor
         .chain()
         .focus()
-        .insertContent({ type: 'mediaBlock', attrs: { kind: result.embed.kind, src: result.embed.src } })
+        .insertContent({
+          type: 'mediaBlock',
+          attrs: { kind: result.embed.kind, src: result.embed.src },
+        })
         .run();
     }
   };
@@ -272,11 +291,7 @@ export default function MarkdownWysiwyg({
   return (
     <div class="wysiwyg-wrap" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <FormatBar isActive={isActive} onCommand={runCommand} />
-      <div
-        class="wysiwyg"
-        ref={host}
-        style={{ fontSize: `${preferences.fontSize}px` }}
-      />
+      <div class="wysiwyg" ref={host} style={{ fontSize: `${preferences.fontSize}px` }} />
     </div>
   );
 }

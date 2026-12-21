@@ -156,10 +156,14 @@ test('uses activity sections with the keyboard and restores focus', async ({ pag
 test('explains a toolbar action on keyboard focus and dismisses the tooltip', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.cm-content')).toBeVisible();
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'New', exact: true })).toBeFocused();
+  // Tab through the toolbar until New is focused; the exact stop count depends
+  // on which controls the viewport width makes visible.
+  const newButton = page.getByRole('button', { name: 'New', exact: true });
+  for (let i = 0; i < 10; i += 1) {
+    if (await newButton.evaluate((el) => el === document.activeElement)) break;
+    await page.keyboard.press('Tab');
+  }
+  await expect(newButton).toBeFocused();
   const tooltip = page.getByRole('tooltip');
   await expect(tooltip).toHaveText('Start a blank Markdown document');
   await page.keyboard.press('Escape');
@@ -174,7 +178,7 @@ test('shows action hints on mouse hover without activating them', async ({ page 
     'Open a Markdown or HTML file from this device',
   );
   await page.getByRole('button', { name: 'Paste', exact: true }).hover();
-  await expect(page.getByRole('tooltip')).toHaveText('Create a new document from clipboard text');
+  await expect(page.getByRole('tooltip')).toHaveText('Paste clipboard content into the document');
   await expect(page.locator('.cm-content')).toContainText('Welcome to Sintaks.dev Editor');
 });
 

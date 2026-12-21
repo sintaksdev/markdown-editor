@@ -98,14 +98,17 @@ const selectionTheme = EditorView.theme({
 
 // Keep CodeMirror's syntax colors distinguishable against both editor surfaces.
 const sourceHighlightStyle = HighlightStyle.define(
-  defaultHighlightStyle.specs.map((spec) =>
-    typeof spec.color === 'string'
+  defaultHighlightStyle.specs.map((spec) => {
+    // The default style underlines bold spans (headings); bold alone reads cleaner.
+    const isHeading = spec.textDecoration === 'underline' && spec.fontWeight === 'bold';
+    const base = isHeading ? { ...spec, textDecoration: undefined } : spec;
+    return typeof base.color === 'string'
       ? {
-          ...spec,
-          color: `color-mix(in oklch, ${spec.color} var(--syntax-original-weight), var(--base-content))`,
+          ...base,
+          color: `color-mix(in oklch, ${base.color} var(--syntax-original-weight), var(--base-content))`,
         }
-      : spec,
-  ),
+      : base;
+  }),
 );
 
 const wrapSelection = (view: EditorView, before: string, after = before): boolean => {

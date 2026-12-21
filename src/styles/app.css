@@ -48,41 +48,69 @@ textarea {
 /* ---------- Toolbar ---------- */
 
 .toolbar {
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-raised);
-}
-
-.toolbar__identity,
-.toolbar__controls,
-.toolbar__actions {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-.toolbar__identity,
-.toolbar__controls {
-  padding: var(--space-1) var(--space-3);
+  height: var(--toolbar-height);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-raised);
+  padding: 0 var(--space-2);
 }
 
 .toolbar__identity {
-  min-height: var(--toolbar-height);
-  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.toolbar__controls {
-  justify-content: space-between;
+.toolbar__doc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted-content);
 }
 
-.toolbar__theme {
-  margin-left: auto;
+.toolbar__doc svg {
+  flex: none;
+}
+
+.toolbar__type {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-content);
+}
+
+.doc-name {
+  width: clamp(90px, 15vw, 210px);
+  min-width: 0;
+  height: 30px;
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--base-content);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.doc-name:hover {
+  border-color: var(--border);
+}
+
+.doc-name:focus {
+  outline: none;
+  border-color: var(--brand);
+  background: var(--surface);
 }
 
 .toolbar__brand {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-right: var(--space-2);
   color: var(--base-content);
   flex: none;
 }
@@ -102,45 +130,35 @@ textarea {
   width: auto;
 }
 
-.toolbar__doc {
+.toolbar__controls {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex: 1;
   min-width: 0;
-  padding: 0 8px;
-  color: var(--muted-content);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  cursor: text;
 }
 
-.toolbar__doc svg {
+.toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.toolbar__divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--border-strong);
   flex: none;
 }
 
-.toolbar__doc:focus-within {
-  border-color: var(--brand);
+.toolbar__spacer {
+  flex: 1;
+  min-width: 4px;
 }
 
-.toolbar__type {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted-content);
-}
-
-.doc-name {
-  border: 0;
-  background: transparent;
-  padding: 5px 0;
-  color: var(--base-content);
-  font-weight: 600;
-  width: 21ch;
-  min-width: 0;
-  text-overflow: ellipsis;
-}
-
-.doc-name:focus {
-  outline: none;
+.toolbar__theme {
+  flex: none;
 }
 
 .btn {
@@ -148,17 +166,19 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 34px;
+  min-height: 32px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-raised);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--base-content);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 120ms var(--ease-out-quart), border-color 120ms var(--ease-out-quart);
+  transition:
+    background 120ms var(--ease-out-quart),
+    border-color 120ms var(--ease-out-quart);
 }
 
 .btn:hover {
@@ -174,11 +194,16 @@ textarea {
   background: var(--brand);
   border-color: var(--brand);
   color: var(--brand-content);
+  font-weight: 600;
 }
 
 .btn--primary:hover {
   background: var(--brand-hover);
   border-color: var(--brand-hover);
+}
+
+.btn--outline {
+  border-color: var(--border-strong);
 }
 
 .btn--ghost {
@@ -191,7 +216,7 @@ textarea {
 }
 
 .btn--icon {
-  width: 34px;
+  width: 32px;
   padding: 0;
 }
 
@@ -207,14 +232,19 @@ textarea {
   flex: none;
 }
 
+.btn__caret {
+  width: 12px !important;
+  height: 12px !important;
+  opacity: 0.7;
+}
+
 /* segmented control */
 .segmented {
   display: inline-flex;
   padding: 2px;
   gap: 2px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--base-200);
-  border: 1px solid var(--border);
 }
 
 .segmented button {
@@ -224,19 +254,99 @@ textarea {
   gap: 6px;
   border: 0;
   background: transparent;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 5px 10px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted-content);
   cursor: pointer;
   white-space: nowrap;
+}
+
+.segmented button:hover {
+  color: var(--base-content);
 }
 
 .segmented button[aria-pressed='true'] {
   background: var(--surface-raised);
   color: var(--base-content);
   box-shadow: var(--shadow-sm);
+}
+
+.segmented svg {
+  width: 15px;
+  height: 15px;
+}
+
+@media (min-width: 1024px) and (max-width: 1180px) {
+  .toolbar .btn__label {
+    display: none;
+  }
+
+  .toolbar .btn {
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    height: auto;
+    padding: 0 var(--space-2) var(--space-1);
+  }
+
+  .toolbar__identity {
+    grid-column: 1;
+    grid-row: 1;
+    height: 44px;
+  }
+
+  .toolbar__theme {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .toolbar__controls {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .toolbar__spacer {
+    flex: 1;
+  }
+
+  .toolbar__type {
+    display: none;
+  }
+}
+
+.toolbar__history {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.toolbar__modes {
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .toolbar .btn__label {
+    display: none;
+  }
+
+  .toolbar .btn {
+    padding: 0 8px;
+  }
+
+  .doc-name {
+    width: clamp(72px, 26vw, 130px);
+  }
 }
 
 /* ---------- Menus ---------- */
@@ -471,14 +581,49 @@ textarea {
   align-items: center;
   gap: var(--space-2);
   height: 34px;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   border-bottom: 1px solid var(--border);
   background: var(--surface-sunken);
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted-content);
+}
+
+.pane__notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 30px;
+  padding: 3px var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-sunken);
+  color: var(--muted-content);
+  font-size: 12px;
+}
+
+.pane__notice > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-button {
+  border: 0;
+  background: transparent;
+  padding: 1px 0;
+  color: var(--brand);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .pane__head-spacer {
@@ -586,6 +731,9 @@ textarea {
   background: var(--surface-sunken);
   color: var(--muted-content);
   border-right: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-feature-settings: 'tnum' 1;
+  font-size: calc(var(--editor-font-size) * 0.82);
 }
 
 .source-editor .cm-activeLine {
@@ -761,12 +909,31 @@ textarea {
   align-items: flex-start;
 }
 
+/* Center the checkbox on the first text line, whatever the line height. */
 .wysiwyg .ProseMirror ul[data-type='taskList'] li > label {
-  margin-top: 0.25em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(1em * var(--editor-line-height));
+  margin: 0;
+  flex: none;
+}
+
+.wysiwyg .ProseMirror ul[data-type='taskList'] li > label input {
+  margin: 0;
+  width: 14px;
+  height: 14px;
+  accent-color: var(--brand);
 }
 
 .wysiwyg .ProseMirror ul[data-type='taskList'] li > div {
   flex: 1;
+  min-width: 0;
+}
+
+/* Paragraphs inside list items carry no extra spacing, or the row drifts. */
+.wysiwyg .ProseMirror li p {
+  margin: 0;
 }
 
 .wysiwyg .ProseMirror a {
@@ -1276,7 +1443,6 @@ input[type='checkbox'] {
 
   .doc-name {
     width: 100%;
-    min-height: 44px;
     font-size: 16px;
   }
 
@@ -1285,16 +1451,7 @@ input[type='checkbox'] {
   }
 
   .toolbar__controls {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-1);
-    padding-top: 0;
-    padding-bottom: var(--space-2);
-  }
-
-  .toolbar__actions {
-    justify-content: space-between;
-    gap: 2px;
+    gap: 4px;
   }
 
   .toolbar__actions .btn {
@@ -1410,6 +1567,7 @@ input[type='checkbox'] {
   .statusbar,
   .formatbar,
   .pane__head,
+  .pane__notice,
   .toasts,
   .modal-backdrop,
   .dropzone {
@@ -1495,10 +1653,12 @@ input[type='checkbox'] {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.md-help__row:last-child {
+  border-bottom: 0;
 }
 
 .md-help__text {
@@ -1541,10 +1701,12 @@ input[type='checkbox'] {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.shortcuts__row:last-child {
+  border-bottom: 0;
 }
 
 .shortcuts__text {
@@ -1573,11 +1735,11 @@ input[type='checkbox'] {
 .shortcuts__keys kbd {
   font-family: var(--font-mono);
   font-size: 11px;
-  padding: 2px 6px;
+  padding: 1px 6px;
   border: 1px solid var(--border);
-  border-bottom-width: 2px;
   border-radius: 4px;
-  background: var(--surface-raised);
+  background: var(--base-200);
+  color: var(--muted-content);
   white-space: nowrap;
 }
 

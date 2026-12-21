@@ -20,7 +20,7 @@ import type { EditorController } from './editors/controller';
 import { useLazyComponent } from './lib/useLazyComponent';
 import { setFenceLanguage } from './lib/fences';
 import { findShortcut } from './lib/shortcuts';
-import Icon from './components/Icon';
+import { sanitizeClipboardHtml } from './lib/pasteText';
 import { detectType } from './lib/detectType';
 import {
   imageFileToEmbed,
@@ -36,6 +36,7 @@ import {
   openFileDialog,
   pickFileHandle,
   pickSaveHandle,
+  readClipboardRich,
   readClipboardText,
   readDroppedFile,
   supportsFileSystemAccess,
@@ -134,6 +135,7 @@ export default function App() {
   const showSource = mode === 'source' || mode === 'split';
   const showRich = mode === 'wysiwyg' || mode === 'split';
   const showPreview = mode === 'preview';
+  const isSplit = isDesktop && mode === 'split';
 
   const PreviewPane = useLazyComponent<{
     type: DocType;
@@ -298,6 +300,66 @@ export default function App() {
     const created = newDocument(type, text, type === 'markdown' ? 'pasted.md' : 'pasted.html');
     updateDocument(created.id, { originalContent: text });
     notify(`Pasted as ${type === 'markdown' ? 'Markdown' : 'HTML'}`);
+  };
+
+  // The toolbar buttons steal focus, so remember which editor pane was used last.
+  const lastPane = useRef<'source' | 'rich' | null>(null);
+
+  useEffect(() => {
+    const track = (event: FocusEvent) => {
+      const target = event.target as Node | null;
+      if (sourcePane.current?.contains(target)) lastPane.current = 'source';
+      else if (richPane.current?.contains(target)) lastPane.current = 'rich';
+    };
+    document.addEventListener('focusin', track);
+    return () => document.removeEventListener('focusin', track);
+  }, []);
+
+  const editorTarget = (): 'source' | 'rich' | null => {
+    if (lastPane.current === 'rich' && showRich) return 'rich';
+    if (lastPane.current === 'source' && showSource) return 'source';
+    return showSource ? 'source' : showRich ? 'rich' : null;
+  };
+
+  const runHistory = (command: 'undo' | 'redo') => {
+    const target = editorTarget();
+    const controller = target === 'rich' ? richController.current : sourceController.current;
+    controller?.runCommand?.(command);
+  };
+
+  const handlePasteAtCursor = async (kind: 'rich' | 'plain') => {
+    const current = activeDocument.value;
+    if (!current) return;
+    const clip =
+      kind === 'rich' ? await readClipboardRich() : { text: await readClipboardText(), html: null };
+    const text = clip.text ?? '';
+    const html =
+      kind === 'rich' && clip.html?.trim() ? await sanitizeClipboardHtml(clip.html) : null;
+    if (!text.trim() && !html?.trim()) {
+      notify('Clipboard is empty or access was denied. Use Ctrl/Cmd+V in the editor instead.', {
+        tone: 'error',
+      });
+      return;
+    }
+
+    const target = editorTarget();
+    if (target === 'rich') {
+      if (html) richController.current?.insertHtml?.(html);
+      else richController.current?.insertText?.(text);
+    } else {
+      let insert = text;
+      if (html) {
+        insert =
+          current.type === 'markdown'
+            ? await (await import('./lib/htmlToMd')).htmlToMarkdown(html)
+            : html;
+      }
+      if (target === 'source') sourceController.current?.insertText?.(insert);
+      else applyExternalContent(`${current.content.trimEnd()}\n\n${insert.trim()}\n`);
+    }
+    notify(
+      kind === 'plain' ? 'Pasted as plain text' : html ? 'Pasted with formatting' : 'Pasted text',
+    );
   };
 
   const insertEmbed = (embed: MediaEmbed) => {
@@ -613,6 +675,12 @@ export default function App() {
 
   const RichEditor = richEditor?.type === doc.type ? richEditor.Component : null;
   const richReady = Boolean(RichEditor);
+  const canRestoreSource = Boolean(
+    sourceBackup &&
+    sourceBackup.id === doc.id &&
+    sourceBackup.type === doc.type &&
+    sourceBackup.content !== doc.content,
+  );
 
   return (
     <div class="app">
@@ -621,11 +689,15 @@ export default function App() {
         mode={mode}
         isDesktop={isDesktop}
         theme={prefs.theme}
+        canEdit={mode !== 'preview'}
         onModeChange={(next) => setModeForViewport(next, isDesktop)}
         onRename={(name) => renameDocument(doc.id, name)}
         onNew={() => newDocument('markdown')}
         onOpen={() => void handleOpen()}
-        onPaste={() => void handlePaste()}
+        onPasteAtCursor={(kind) => void handlePasteAtCursor(kind)}
+        onPasteNew={() => void handlePaste()}
+        onUndo={() => runHistory('undo')}
+        onRedo={() => runHistory('redo')}
         onDownload={handleDownload}
         onExportHtml={() => void handleExportHtml()}
         onPrint={handlePrint}
@@ -657,12 +729,16 @@ export default function App() {
       >
         <main class="workspace" data-layout={isDesktop && mode === 'split' ? 'split' : 'single'}>
           {showSource ? (
-            <section class="pane" ref={sourcePane} aria-labelledby="source-pane-label">
-              <div class="pane__head">
-                <span id="source-pane-label">
+            <section
+              class="pane"
+              ref={sourcePane}
+              aria-label={doc.type === 'markdown' ? 'Markdown source' : 'HTML source'}
+            >
+              {isSplit ? (
+                <div class="pane__head">
                   {doc.type === 'markdown' ? 'Markdown source' : 'HTML source'}
-                </span>
-              </div>
+                </div>
+              ) : null}
               <SourceBar
                 markdown={doc.type === 'markdown'}
                 onCommand={(command) => sourceController.current?.runCommand?.(command)}
@@ -685,18 +761,17 @@ export default function App() {
           ) : null}
 
           {showRich ? (
-            <section class="pane" ref={richPane} aria-labelledby="visual-pane-label">
-              <div class="pane__head">
-                <span id="visual-pane-label">Visual editor</span>
-                <div class="pane__head-spacer" />
-                {sourceBackup?.id === doc.id &&
-                sourceBackup.type === doc.type &&
-                sourceBackup.content !== doc.content ? (
+            <section class="pane" ref={richPane} aria-label="Visual editor">
+              {isSplit ? <div class="pane__head">Visual editor</div> : null}
+              {canRestoreSource ? (
+                <div class="pane__notice">
+                  <span>Visual edits changed the source.</span>
                   <button
                     type="button"
-                    class="btn btn--ghost btn--sm"
+                    class="link-button"
                     data-tooltip="Restore the source from before your visual edits"
                     onClick={() => {
+                      if (!sourceBackup) return;
                       if (!window.confirm('Discard visual edits and restore the earlier source?'))
                         return;
                       void snapshotCurrent('manual');
@@ -706,8 +781,8 @@ export default function App() {
                   >
                     Restore pre-edit source
                   </button>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
               <div class="pane__body pane__body--flush">
                 {RichEditor && richReady ? (
                   <RichEditor
@@ -728,27 +803,22 @@ export default function App() {
           ) : null}
 
           {showPreview ? (
-            <section class="pane" data-print="true" aria-labelledby="preview-pane-label">
-              <div class="pane__head">
-                <span id="preview-pane-label">Rendered preview</span>
-                <div class="pane__head-spacer" />
-                <button type="button" class="btn btn--ghost btn--sm" onClick={() => window.print()}>
-                  <Icon name="printer" size={14} />
-                  Print / PDF
-                </button>
-              </div>
-              <div class="pane__body">
-                {doc.type === 'html' ? (
+            <section class="pane" data-print="true" aria-label="Rendered preview">
+              {doc.type === 'html' ? (
+                <div class="pane__notice">
+                  <span>Scripts and network access are blocked in this preview.</span>
                   <button
                     type="button"
-                    class="btn btn--ghost btn--sm"
+                    class="link-button"
                     aria-pressed={allowRemoteMedia}
                     data-tooltip="Allow remote images and media in the sandboxed preview"
                     onClick={() => setAllowRemoteMedia((value) => !value)}
                   >
                     Remote media: {allowRemoteMedia ? 'on' : 'off'}
                   </button>
-                ) : null}
+                </div>
+              ) : null}
+              <div class="pane__body">
                 {PreviewPane ? (
                   <PreviewPane
                     type={doc.type}

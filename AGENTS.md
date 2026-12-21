@@ -27,7 +27,11 @@ This repository owns the standalone Markdown and HTML editor for `sintaks.dev`, 
 - Keep Markdown rendering sanitized (DOMPurify) and HTML previews inside a sandboxed iframe with a
   strict CSP. Remote media stays opt-in; scripts are never enabled from the UI.
 - Mermaid and its layout engines must stay in lazy chunks and out of the install-time precache
-  (`vite.config.ts` glob list). Keep `securityLevel: 'strict'`.
+  (`vite.config.ts` `globIgnores`). Keep `securityLevel: 'strict'`.
+- The precache uses a denylist, not an allowlist: Vite preloads every static dependency of a
+  dynamic import, so one missing chunk makes the whole feature fail offline. If you exclude a
+  chunk from the precache, verify nothing outside its own family imports it — the offline e2e
+  test (`tests/e2e/offline.spec.ts`) guards the core chains.
 - Media embeds go through `src/lib/media.ts` (5 MB cap, data URLs) so documents remain
   self-contained. Markdown images must round-trip through the WYSIWYG editor.
 - Keep the HTML WYSIWYG behind `src/editors/htmlAdapter.ts`.

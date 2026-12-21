@@ -61,6 +61,34 @@ export const readClipboardText = async (): Promise<string | null> => {
   }
 };
 
+export interface RichClipboard {
+  text: string | null;
+  html: string | null;
+}
+
+/**
+ * Reads the clipboard with its HTML flavour when the browser allows it, and
+ * falls back to plain text (Firefox and some permission states).
+ */
+export const readClipboardRich = async (): Promise<RichClipboard> => {
+  try {
+    if (navigator.clipboard.read) {
+      const items = await navigator.clipboard.read();
+      let html: string | null = null;
+      let text: string | null = null;
+      for (const item of items) {
+        if (item.types.includes('text/html')) html = await (await item.getType('text/html')).text();
+        if (item.types.includes('text/plain'))
+          text = await (await item.getType('text/plain')).text();
+      }
+      if (html || text) return { text, html };
+    }
+  } catch {
+    // Permission denied or unsupported: use the plain text path below.
+  }
+  return { text: await readClipboardText(), html: null };
+};
+
 export const writeClipboardText = async (text: string): Promise<boolean> => {
   try {
     await navigator.clipboard.writeText(text);
@@ -123,7 +151,9 @@ export const pickFileHandle = async (): Promise<FileSystemFileHandle | null> => 
   }
 };
 
-export const pickSaveHandle = async (suggestedName: string): Promise<FileSystemFileHandle | null> => {
+export const pickSaveHandle = async (
+  suggestedName: string,
+): Promise<FileSystemFileHandle | null> => {
   const fsWindow = window as FileSystemWindow;
   if (!fsWindow.showSaveFilePicker) return null;
   try {

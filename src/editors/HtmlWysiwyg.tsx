@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { parseHtmlDocument, reassembleHtmlDocument, type HtmlDocumentParts } from '../lib/htmlDocument';
+import {
+  parseHtmlDocument,
+  reassembleHtmlDocument,
+  type HtmlDocumentParts,
+} from '../lib/htmlDocument';
 import type { EditorPreferences } from '../lib/types';
 import type { EditorController } from './controller';
 import type { ContentOrigin } from './SourceEditor';
 import type { HtmlCommand } from './htmlAdapter';
 import { createContentEditableAdapter } from './contentEditableAdapter';
 import FormatBar from '../components/FormatBar';
+import { plainTextToHtml } from '../lib/pasteText';
 
 interface Props {
   docId: string;
@@ -67,6 +72,8 @@ export default function HtmlWysiwyg({
             : `<${embed.kind} controls src="${embed.src}"></${embed.kind}>`;
         engine.insertHtml(html);
       },
+      insertHtml: (html) => engine.insertHtml(html),
+      insertText: (text) => engine.insertHtml(plainTextToHtml(text)),
       runCommand: (command, commandValue) => engine.exec(command as HtmlCommand, commandValue),
       queryState: (command) => engine.isActive(command as HtmlCommand),
     };
