@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
-        name: 'Sintaks.dev Editor',
-        short_name: 'Sintaks Editor',
+        name: 'Sintaks.dev Markdown Editor',
+        short_name: 'Markdown Editor',
         description:
           'Lightweight, offline-first Markdown and HTML editor for AI-generated output.',
         id: '/',

@@ -23,7 +23,7 @@ const replaceSource = async (page: Page, value: string) => {
 
 test('boots with a saved local workspace', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.cm-content')).toContainText('Welcome to Sintaks.dev Editor');
+  await expect(page.locator('.cm-content')).toContainText('Welcome to Sintaks.dev Markdown Editor');
   await expect(page.locator('.statusbar')).toContainText('Saved locally');
 });
 
@@ -179,7 +179,7 @@ test('shows action hints on mouse hover without activating them', async ({ page 
   );
   await page.getByRole('button', { name: 'Paste', exact: true }).hover();
   await expect(page.getByRole('tooltip')).toHaveText('Paste clipboard content into the document');
-  await expect(page.locator('.cm-content')).toContainText('Welcome to Sintaks.dev Editor');
+  await expect(page.locator('.cm-content')).toContainText('Welcome to Sintaks.dev Markdown Editor');
 });
 
 test('opens the welcome guide without overwriting an edited copy', async ({ page }) => {
@@ -188,7 +188,7 @@ test('opens the welcome guide without overwriting an edited copy', async ({ page
   const files = page.getByRole('button', { name: 'Files', exact: true });
   await files.click();
   await page.getByRole('button', { name: 'Open welcome guide' }).click();
-  await expect(page.locator('.cm-content')).toContainText('Welcome to Sintaks.dev Editor');
+  await expect(page.locator('.cm-content')).toContainText('Welcome to Sintaks.dev Markdown Editor');
   if ((await files.getAttribute('aria-expanded')) === 'false') await files.click();
   await page.getByRole('button', { name: 'Manage documents' }).click();
   await expect(page.getByRole('dialog', { name: 'Documents' }).locator('.doc-item')).toHaveCount(2);
@@ -263,19 +263,24 @@ test('hides the Markdown helper for HTML documents', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Syntax help', exact: true })).toHaveCount(0);
 });
 
-test('shows the generated logo lockup with editor under the wordmark', async ({ page }) => {
+test('shows the generated logo lockup with the product line under the wordmark', async ({ page }) => {
   await page.goto('/');
-  const brand = page.getByRole('img', { name: 'Sintaks.dev Editor' }).first();
+  const brand = page.getByRole('img', { name: 'Sintaks.dev Markdown Editor' }).first();
   await expect(brand).toBeVisible();
   const lockup = page.locator('.logo--full svg');
   await expect(lockup).toHaveCount(1);
-  await expect(lockup.locator('text')).toHaveText(['Sintaks', '.dev', 'editor']);
+  await expect(lockup.locator('text')).toHaveText(['Sintaks', '.dev', 'markdown editor']);
   await expect(lockup).toHaveAttribute('viewBox', '0 0 324 80');
   const wordmark = await lockup
     .locator('text', { hasText: 'Sintaks' })
     .evaluate((node) => (node as SVGGraphicsElement).getBBox().width);
   expect(wordmark).toBeGreaterThan(140);
   expect(wordmark).toBeLessThan(150);
+  const productLine = await lockup
+    .locator('text', { hasText: 'markdown editor' })
+    .evaluate((node) => (node as SVGGraphicsElement).getBBox().width);
+  expect(productLine).toBeGreaterThan(210);
+  expect(productLine).toBeLessThan(222);
 });
 
 test('serves the sintaks.dev favicon and links it from the document', async ({ page, request }) => {

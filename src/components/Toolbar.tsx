@@ -10,6 +10,7 @@ interface ToolbarProps {
   isDesktop: boolean;
   theme: ThemePreference;
   canEdit: boolean;
+  canInstall: boolean;
   onModeChange: (mode: ViewMode) => void;
   onRename: (name: string) => void;
   onNew: () => void;
@@ -24,6 +25,7 @@ interface ToolbarProps {
   exportOpen: boolean;
   onExportOpenChange: (open: boolean) => void;
   onToggleTheme: () => void;
+  onInstall: () => void;
 }
 
 const MODES: { id: ViewMode; label: string; icon: IconName; description: string }[] = [
@@ -235,6 +237,17 @@ export default function Toolbar(props: ToolbarProps) {
         </div>
       </div>
 
+      {props.canInstall ? (
+        <button
+          type="button"
+          class="btn btn--ghost btn--icon toolbar__install"
+          data-tooltip="Install the editor as an app on this device"
+          aria-label="Install app"
+          onClick={props.onInstall}
+        >
+          <Icon name="install" />
+        </button>
+      ) : null}
       <button
         type="button"
         class="btn btn--ghost btn--icon toolbar__theme"

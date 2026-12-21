@@ -1,7 +1,7 @@
 # Agent Instructions
 
 This repository owns the standalone Markdown and HTML editor for `sintaks.dev`, served at
-`editor.sintaks.dev`. It is a static, local-first PWA: no backend, no accounts, no telemetry.
+`markdown.ai.id`. It is a static, local-first PWA: no backend, no accounts, no telemetry.
 
 ## Product direction
 

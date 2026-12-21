@@ -690,6 +690,7 @@ export default function App() {
         isDesktop={isDesktop}
         theme={prefs.theme}
         canEdit={mode !== 'preview'}
+        canInstall={pwa.canInstall}
         onModeChange={(next) => setModeForViewport(next, isDesktop)}
         onRename={(name) => renameDocument(doc.id, name)}
         onNew={() => newDocument('markdown')}
@@ -704,6 +705,7 @@ export default function App() {
         exportOpen={exportOpen}
         onExportOpenChange={setExportOpen}
         onToggleTheme={cycleTheme}
+        onInstall={pwa.install}
       />
       <Workbench
         doc={doc}

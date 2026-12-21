@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://editor.sintaks.dev/sitemap.xml
+Sitemap: https://markdown.ai.id/sitemap.xml

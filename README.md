@@ -1,7 +1,7 @@
 # sintaks-dev-editor
 
 A lightweight, offline-first Markdown and HTML editor for cleaning up output from AI assistants.
-Part of [sintaks.dev](https://sintaks.dev), deployed as a static app at **editor.sintaks.dev**.
+Part of [sintaks.dev](https://sintaks.dev), deployed as a static app at **markdown.ai.id**.
 
 Everything runs in the browser. Documents live in IndexedDB, nothing is uploaded, and there is no
 backend, account, or telemetry.
@@ -134,12 +134,14 @@ Source emissions are delivered outside the CodeMirror transaction and rich updat
 
 ## Deployment
 
-Static build, S3-compatible object storage behind `editor.sintaks.dev` (HTTPS is required for the
-service worker). `scripts/deploy-s3.sh` syncs `dist/` with long-lived immutable caching for hashed
-assets and `no-cache` for `index.html`, `sw.js`, and the manifest.
+Static build, S3-compatible object storage behind `markdown.ai.id` (HTTPS is required for the
+service worker). `scripts/deploy.mjs` mirrors the landing site's deploy: it creates the bucket
+with a public-read policy on first run, syncs `dist/` with year-long immutable caching for hashed
+assets, and re-uploads `index.html`, `sw.js`, the manifest, `robots.txt`, and `sitemap.xml` with
+`no-cache` headers and per-file retries. Old chunks are kept so open tabs never hit version skew.
 
 ```sh
-S3_BUCKET=editor.sintaks.dev S3_PROFILE=sintaks pnpm deploy
+S3_BUCKET=markdown.ai.id S3_PROFILE=sintaks pnpm deploy
 DEPLOY_DRY_RUN=1 pnpm deploy   # print commands without uploading
 ```
 

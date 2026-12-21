@@ -11,5 +11,5 @@
     <text x="72" y="45" fill="currentColor" textLength="144" lengthAdjust="spacingAndGlyphs">Sintaks</text>
     <text x="216" y="45" fill="var(--logo-accent)">.dev</text>
   </g>
-  <text x="72" y="71" font-family="'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, Arial, sans-serif" font-size="22" font-weight="600" letter-spacing="2.6" fill="var(--muted-content)">editor</text>
+  <text x="72" y="70" font-family="'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, Arial, sans-serif" font-size="19" font-weight="600" letter-spacing="1.5" fill="var(--muted-content)" textLength="216" lengthAdjust="spacingAndGlyphs">markdown editor</text>
 </svg>

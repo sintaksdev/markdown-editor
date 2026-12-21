@@ -1,4 +1,4 @@
-# Welcome to Sintaks.dev Editor
+# Welcome to Sintaks.dev Markdown Editor
 
 Open, edit, and share Markdown or HTML. This is a real, editable document: try the examples here, then start a new document when you're ready.
 

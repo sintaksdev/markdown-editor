@@ -19,6 +19,7 @@ type IconName =
   | 'redo'
   | 'search'
   | 'download'
+  | 'install'
   | 'upload'
   | 'folder-open'
   | 'paste'
@@ -152,6 +153,14 @@ const PATHS: Record<IconName, JSX.Element> = {
       <path d="M4 20h16" />
     </>
   ),
+  install: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="4" />
+      <path d="M12 8v6" />
+      <path d="m9.5 11.5 2.5 2.5 2.5-2.5" />
+      <path d="M8.5 17h7" />
+    </>
+  ),
   upload: (
     <>
       <path d="M12 21V9" />
@@ -217,10 +226,20 @@ const PATHS: Record<IconName, JSX.Element> = {
   history: <path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7m2-5v5l4 2" />,
   export: <path d="M13 4h7v7m0-7-9 9m9 0v7H4V4h7" />,
   split: <path d="M3 5h18v14H3zM12 5v14" />,
-  eye: <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" /><circle cx="12" cy="12" r="2.5" /></>,
+  eye: (
+    <>
+      <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="2.5" />
+    </>
+  ),
   convert: <path d="M4 8h16l-4-4M20 16H4l4 4" />,
   printer: <path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM7 11h1" />,
-  help: <><circle cx="12" cy="12" r="9" /><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 2v.1" /></>,
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 2v.1" />
+    </>
+  ),
   file: (
     <>
       <path d="M6 3h8l4 4v14H6z" />

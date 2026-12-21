@@ -25,7 +25,7 @@ test('loads and edits with the network disabled after install', async ({ page, c
   await context.setOffline(true);
   await page.reload();
 
-  await expect(page.locator('.cm-content')).toContainText('Welcome to Sintaks.dev Editor');
+  await expect(page.locator('.cm-content')).toContainText('Welcome to Sintaks.dev Markdown Editor');
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
   await expect(page.locator('.preview-prose h1').first()).toBeVisible();
 

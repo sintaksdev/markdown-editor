@@ -21,14 +21,14 @@ export default function Logo({ height = 34 }: LogoProps) {
       <span
         class="logo logo--full"
         role="img"
-        aria-label="Sintaks.dev Editor"
+        aria-label="Sintaks.dev Markdown Editor"
         style={{ height: `${height}px` }}
         dangerouslySetInnerHTML={{ __html: logo }}
       />
       <span
         class="logo logo--mark"
         role="img"
-        aria-label="Sintaks.dev Editor"
+        aria-label="Sintaks.dev Markdown Editor"
         style={{ height: `${height}px` }}
         dangerouslySetInnerHTML={{ __html: mark }}
       />

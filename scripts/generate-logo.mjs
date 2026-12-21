@@ -6,8 +6,8 @@
  * same 64 unit square inset by 4 and scaled by 0.875, same Plus Jakarta Sans
  * ExtraBold wordmark at 40 units with -2 tracking, and the same textLength="144"
  * compression on "Sintaks" so the letters sit exactly like the site's logo.
- * "editor" is added underneath as the product line at 22 units, a little over
- * half the wordmark size so it stays legible at toolbar scale.
+ * "markdown editor" is added underneath as the product line, tracked out to
+ * match the wordmark width so the lockup reads as one unit.
  *
  * Two files are written from one source: the app imports the themeable variant
  * inline, and the brand asset keeps fixed colours for standalone use.
@@ -29,7 +29,7 @@ const lockup = ({
 }>
 ${
   standalone
-    ? `  <title id="sintaks-logo-title">Sintaks.dev Editor</title>
+    ? `  <title id="sintaks-logo-title">Sintaks.dev Markdown Editor</title>
 `
     : ''
 }  <g transform="translate(4 4) scale(0.875)">
@@ -44,7 +44,7 @@ ${
     <text x="72" y="45" fill="${word}" textLength="144" lengthAdjust="spacingAndGlyphs">Sintaks</text>
     <text x="216" y="45" fill="${dev}">.dev</text>
   </g>
-  <text x="72" y="71" font-family="${WORDMARK_FONT}" font-size="22" font-weight="600" letter-spacing="2.6" fill="${editor}">editor</text>
+  <text x="72" y="70" font-family="${WORDMARK_FONT}" font-size="19" font-weight="600" letter-spacing="1.5" fill="${editor}" textLength="216" lengthAdjust="spacingAndGlyphs">markdown editor</text>
 </svg>
 `;
 
