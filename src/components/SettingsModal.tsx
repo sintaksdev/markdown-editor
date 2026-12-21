@@ -6,6 +6,7 @@ interface SettingsModalProps {
   preferences: EditorPreferences;
   onChange: <Key extends keyof EditorPreferences>(key: Key, value: EditorPreferences[Key]) => void;
   onRequestPersistentStorage: () => void;
+  onOpenShortcuts: () => void;
   onClose: () => void;
 }
 
@@ -15,6 +16,7 @@ export default function SettingsModal({
   preferences,
   onChange,
   onRequestPersistentStorage,
+  onOpenShortcuts,
   onClose,
 }: SettingsModalProps) {
   const [usage, setUsage] = useState<string>('');
@@ -61,7 +63,10 @@ export default function SettingsModal({
           max={22}
           value={preferences.fontSize}
           onChange={(event) =>
-            onChange('fontSize', Math.max(12, Math.min(22, Number((event.target as HTMLInputElement).value))))
+            onChange(
+              'fontSize',
+              Math.max(12, Math.min(22, Number((event.target as HTMLInputElement).value))),
+            )
           }
         />
       </label>
@@ -87,7 +92,10 @@ export default function SettingsModal({
         <select
           value={preferences.previewWidth}
           onChange={(event) =>
-            onChange('previewWidth', (event.target as HTMLSelectElement).value as 'comfortable' | 'full')
+            onChange(
+              'previewWidth',
+              (event.target as HTMLSelectElement).value as 'comfortable' | 'full',
+            )
           }
         >
           <option value="comfortable">Comfortable</option>
@@ -132,7 +140,9 @@ export default function SettingsModal({
         </span>
         <select
           value={preferences.desktopMode}
-          onChange={(event) => onChange('desktopMode', (event.target as HTMLSelectElement).value as ViewMode)}
+          onChange={(event) =>
+            onChange('desktopMode', (event.target as HTMLSelectElement).value as ViewMode)
+          }
         >
           {MODES.map((mode) => (
             <option key={mode} value={mode}>
@@ -146,7 +156,9 @@ export default function SettingsModal({
         <span class="field__label">Mobile layout</span>
         <select
           value={preferences.mobileMode}
-          onChange={(event) => onChange('mobileMode', (event.target as HTMLSelectElement).value as ViewMode)}
+          onChange={(event) =>
+            onChange('mobileMode', (event.target as HTMLSelectElement).value as ViewMode)
+          }
         >
           {MODES.filter((mode) => mode !== 'split').map((mode) => (
             <option key={mode} value={mode}>
@@ -155,6 +167,16 @@ export default function SettingsModal({
           ))}
         </select>
       </label>
+
+      <div class="field">
+        <span class="field__label">
+          Keyboard shortcuts
+          <span class="field__hint">Editor keys that leave browser shortcuts alone.</span>
+        </span>
+        <button type="button" class="btn" onClick={onOpenShortcuts}>
+          View shortcuts
+        </button>
+      </div>
 
       <div class="field">
         <span class="field__label">

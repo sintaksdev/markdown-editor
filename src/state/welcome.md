@@ -58,4 +58,4 @@ And here's a little math: $a^2 + b^2 = c^2$.
 
 **Saved locally** means changes are saved in this browser, not written back to the file you opened. Use **Download** for a backup before clearing browser data or switching devices. The editor doesn't upload your documents.
 
-> Keyboard shortcuts: **Cmd/Ctrl+O** opens a file, **Cmd/Ctrl+F** opens Find & replace in Source, and **Cmd/Ctrl+B** or **Cmd/Ctrl+I** formats a selection.
+> Keyboard shortcuts: **Cmd/Ctrl+S** saves a copy and **Cmd/Ctrl+F** finds in Source. Editor actions use **Alt/Option+Shift**: **O** opens a file, **N** starts a document, **E** opens Export, and **K** lists every shortcut. Keys the browser owns, like Cmd/Ctrl+O, N, T, W and P, are left alone.

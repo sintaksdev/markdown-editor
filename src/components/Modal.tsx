@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import Icon from './Icon';
 
@@ -16,7 +16,9 @@ export default function Modal({ title, onClose, children, footer, wide, label }:
   const close = useRef(onClose);
   close.current = onClose;
 
-  useEffect(() => {
+  // A layout effect attaches Escape and the focus trap before the first paint, so a
+  // key pressed the moment the dialog appears is never missed.
+  useLayoutEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const node = dialog.current;
     const focusables = () =>
@@ -59,9 +61,13 @@ export default function Modal({ title, onClose, children, footer, wide, label }:
   }, []);
 
   return (
-    <div class="modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
+    <div
+      class="modal-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <div
         class={wide ? 'modal modal--wide' : 'modal'}
         role="dialog"
@@ -72,7 +78,12 @@ export default function Modal({ title, onClose, children, footer, wide, label }:
         <div class="modal__head">
           <h2>{title}</h2>
           <div style={{ flex: 1 }} />
-          <button type="button" class="btn btn--ghost btn--icon" aria-label="Close" onClick={onClose}>
+          <button
+            type="button"
+            class="btn btn--ghost btn--icon"
+            aria-label="Close"
+            onClick={onClose}
+          >
             <Icon name="close" />
           </button>
         </div>

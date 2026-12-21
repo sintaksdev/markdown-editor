@@ -16,6 +16,8 @@ interface ToolbarProps {
   onDownload: () => void;
   onExportHtml: () => void;
   onPrint: () => void;
+  exportOpen: boolean;
+  onExportOpenChange: (open: boolean) => void;
   onToggleTheme: () => void;
 }
 
@@ -33,22 +35,50 @@ const MODES: { id: ViewMode; label: string; icon: IconName; description: string 
 
 export default function Toolbar(props: ToolbarProps) {
   const [draftName, setDraftName] = useState(props.doc.name);
-  const [exportOpen, setExportOpen] = useState(false);
   const cancelRename = useRef(false);
   const exportWrap = useRef<HTMLDivElement>(null);
   const exportTrigger = useRef<HTMLButtonElement>(null);
 
+  const exportOpen = props.exportOpen;
+
+  const closeExport = useRef(props.onExportOpenChange);
+  closeExport.current = props.onExportOpenChange;
+  const exportIsOpen = useRef(exportOpen);
+  exportIsOpen.current = exportOpen;
+
+  // Listeners are mounted once and read the live state from refs, so a menu
+  // opened by keyboard shortcut is dismissible the instant it appears. An
+  // effect keyed on exportOpen would attach after paint and miss an early Escape.
   useEffect(() => {
-    if (!exportOpen) return;
     const outside = (event: PointerEvent) => {
-      if (!exportWrap.current?.contains(event.target as Node)) setExportOpen(false);
+      if (exportIsOpen.current && !exportWrap.current?.contains(event.target as Node)) {
+        closeExport.current(false);
+      }
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !exportIsOpen.current) return;
+      event.preventDefault();
+      closeExport.current(false);
+      exportTrigger.current?.focus();
     };
     document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, []);
+
+  // Opening from the keyboard shortcut leaves focus elsewhere, so move it into the menu.
+  useEffect(() => {
+    if (!exportOpen) return;
+    if (!exportWrap.current?.contains(document.activeElement)) {
+      exportWrap.current?.querySelector<HTMLButtonElement>('.export-menu button')?.focus();
+    }
   }, [exportOpen]);
 
   const exportAction = (action: () => void) => {
-    setExportOpen(false);
+    props.onExportOpenChange(false);
     exportTrigger.current?.focus();
     action();
   };
@@ -140,15 +170,7 @@ export default function Toolbar(props: ToolbarProps) {
                 event.relatedTarget instanceof Node &&
                 !event.currentTarget.contains(event.relatedTarget)
               ) {
-                setExportOpen(false);
-              }
-            }}
-            onKeyDown={(event) => {
-              if (exportOpen && event.key === 'Escape') {
-                event.preventDefault();
-                event.stopPropagation();
-                setExportOpen(false);
-                exportTrigger.current?.focus();
+                props.onExportOpenChange(false);
               }
             }}
           >
@@ -159,7 +181,7 @@ export default function Toolbar(props: ToolbarProps) {
               aria-expanded={exportOpen}
               aria-controls={exportOpen ? 'export-options' : undefined}
               data-tooltip="Save a copy or export this document in another format"
-              onClick={() => setExportOpen((open) => !open)}
+              onClick={() => props.onExportOpenChange(!exportOpen)}
             >
               <Icon name="export" /> Export file <Icon name="chevron-down" />
             </button>

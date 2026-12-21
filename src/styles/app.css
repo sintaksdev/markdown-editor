@@ -1523,3 +1523,66 @@ input[type='checkbox'] {
 .md-help__row .btn {
   flex: none;
 }
+
+/* ---------- Shortcut sheet ---------- */
+
+.shortcuts__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shortcuts__group .activity__label {
+  padding-left: 0;
+}
+
+.shortcuts__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.shortcuts__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.shortcuts__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.shortcuts__note {
+  font-size: 11px;
+  color: var(--muted-content);
+}
+
+.shortcuts__keys {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.shortcuts__keys kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface-raised);
+  white-space: nowrap;
+}
+
+/* Keep notifications off the dialog footer so primary buttons stay reachable. */
+body:has(.modal-backdrop) .toasts {
+  top: var(--space-3);
+  bottom: auto;
+}

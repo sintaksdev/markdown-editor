@@ -285,6 +285,72 @@ test('serves the sintaks.dev favicon and links it from the document', async ({ p
   expect(body).toContain('rx="14"');
 });
 
+test('lists the editor shortcuts and leaves browser keys alone', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await page.keyboard.press('Alt+Shift+K');
+  const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Save a copy of the document');
+  await expect(dialog).toContainText('Ctrl/Cmd+O stays with the browser');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  // Browser-owned keys must reach the browser: the app never prevents them.
+  const browserKeys = [
+    { key: 'n', code: 'KeyN', ctrlKey: true },
+    { key: 'o', code: 'KeyO', ctrlKey: true },
+    { key: 't', code: 'KeyT', ctrlKey: true },
+    { key: 'w', code: 'KeyW', ctrlKey: true },
+    { key: 'p', code: 'KeyP', ctrlKey: true },
+    { key: 'N', code: 'KeyN', ctrlKey: true, shiftKey: true },
+    { key: 'O', code: 'KeyO', ctrlKey: true, shiftKey: true },
+    { key: 'E', code: 'KeyE', ctrlKey: true, shiftKey: true },
+    { key: 'M', code: 'KeyM', ctrlKey: true, shiftKey: true },
+  ];
+  const prevented = await page.evaluate((keys) => {
+    return keys.map((init) => {
+      const event = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+  }, browserKeys);
+  expect(prevented.every((value) => value === false)).toBe(true);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('runs app shortcuts that avoid browser keys', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await page.keyboard.press('Alt+Shift+N');
+  await expect(page.locator('.doc-name')).toHaveValue('untitled.md');
+
+  await page.keyboard.press('Alt+Shift+E');
+  await expect(page.getByRole('group', { name: 'Export options' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('group', { name: 'Export options' })).toBeHidden();
+
+  await page.keyboard.press('Alt+Shift+M');
+  await expect(page.getByRole('dialog', { name: 'Markdown help' })).toBeVisible();
+});
+
+test('keeps editor formatting shortcuts working and out of text fields', async ({ page }) => {
+  await page.goto('/');
+  const source = page.locator('.cm-content');
+  await source.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText('hello');
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('ControlOrMeta+b');
+  await expect(source).toContainText('**hello**');
+
+  const name = page.locator('.doc-name');
+  await name.click();
+  await page.keyboard.press('ControlOrMeta+b');
+  await expect(source).toContainText('**hello**');
+  await expect(name).toHaveValue('welcome.md');
+});
+
 test('uses Plus Jakarta Sans by default and keeps monospace as an option', async ({ page }) => {
   await page.goto('/');
   const sourceFont = await page

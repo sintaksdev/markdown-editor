@@ -56,6 +56,7 @@ pnpm deploy         # build and upload dist/ to S3-compatible storage
 | AI cleanup | Strip preambles/closers, unwrap whole-response fences, normalize headings, fix list indentation, extract HTML from prose |
 | Tools | Diff against the original paste with per-hunk revert, outline, format conversion both ways, preview width, word/char/token counts |
 | Markdown help | Searchable syntax reference with one-click insert at the cursor (Edit, or **Syntax help** in the source pane) |
+| Shortcuts | Cmd/Ctrl+S saves, Cmd/Ctrl+F finds in Source, and Alt/Option+Shift plus O, N, E, M or K opens a file, starts a document, opens Export, opens Markdown help, or lists shortcuts; Ctrl/Cmd+N, O, T, W, P and the common Shift chords stay with the browser |
 | PWA | Manifest, maskable icons, Workbox precache, update toast, file handler and share target |
 | Export | Toolbar **Export file** menu for a plain download copy, standalone HTML with embedded styles, and print/PDF; clipboard formats in the Export panel |
 

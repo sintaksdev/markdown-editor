@@ -13,11 +13,13 @@ import CleanupModal from './components/CleanupModal';
 import DiffPanel from './components/DiffPanel';
 import OutlineModal from './components/OutlineModal';
 import MarkdownHelp from './components/MarkdownHelp';
+import ShortcutsDialog from './components/ShortcutsDialog';
 import HistoryModal from './components/HistoryModal';
 import SourceEditor, { type ContentOrigin } from './editors/SourceEditor';
 import type { EditorController } from './editors/controller';
 import { useLazyComponent } from './lib/useLazyComponent';
 import { setFenceLanguage } from './lib/fences';
+import { findShortcut } from './lib/shortcuts';
 import Icon from './components/Icon';
 import { detectType } from './lib/detectType';
 import {
@@ -68,7 +70,8 @@ import {
 import { requestPersistentStorage } from './state/storage';
 import { usePwa } from './state/pwa';
 
-type Panel = 'docs' | 'settings' | 'cleanup' | 'diff' | 'outline' | 'history' | 'help' | null;
+type Panel =
+  'docs' | 'settings' | 'cleanup' | 'diff' | 'outline' | 'history' | 'help' | 'shortcuts' | null;
 
 interface RichEditorProps {
   docId: string;
@@ -112,6 +115,7 @@ export default function App() {
     content: string;
   } | null>(null);
   const [allowRemoteMedia, setAllowRemoteMedia] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const contentOrigin = useRef<ContentOrigin>('external');
 
   const sourceController = useRef<EditorController | null>(null);
@@ -517,28 +521,59 @@ export default function App() {
     notify('Added snippet at the end of the document');
   };
 
-  const shortcutHandlers = useRef({ save: handleSaveInPlace, open: handleOpen });
-  shortcutHandlers.current = { save: handleSaveInPlace, open: handleOpen };
+  const runShortcut = (id: string) => {
+    if (!ready.value) return;
+    switch (id) {
+      case 'save':
+        void handleSaveInPlace();
+        break;
+      case 'open':
+        void handleOpen();
+        break;
+      case 'new':
+        newDocument('markdown');
+        notify('New Markdown document');
+        break;
+      case 'export':
+        setExportOpen(true);
+        break;
+      case 'find':
+        sourceController.current?.openSearch();
+        break;
+      case 'markdown-help':
+        setPanel('help');
+        break;
+      case 'shortcuts':
+        setPanel('shortcuts');
+        break;
+      default:
+        break;
+    }
+  };
+
+  const shortcutRunner = useRef({ run: runShortcut, showSource });
+  shortcutRunner.current = { run: runShortcut, showSource };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const meta = event.metaKey || event.ctrlKey;
-      if (!meta) return;
-      const key = event.key.toLowerCase();
-      if (key === 's') {
-        event.preventDefault();
-        void shortcutHandlers.current.save();
-      } else if (key === 'o') {
-        event.preventDefault();
-        void shortcutHandlers.current.open();
-      } else if (key === 'f' && showSource) {
-        event.preventDefault();
-        sourceController.current?.openSearch();
-      }
+      if (event.defaultPrevented) return;
+      const shortcut = findShortcut(event);
+      if (!shortcut) return;
+
+      // App actions still work from the document name or a search field, but
+      // formatting and find belong to the editors and their own focus.
+      const target = event.target as HTMLElement | null;
+      const inField = Boolean(target?.closest('input, textarea, select'));
+      if (inField && !shortcut.allowInInputs) return;
+      if (shortcut.app === false) return;
+      if (shortcut.id === 'find' && !shortcutRunner.current.showSource) return;
+
+      event.preventDefault();
+      shortcutRunner.current.run(shortcut.id);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showSource]);
+  }, []);
 
   // PWA share target and file handler launch queue.
   useEffect(() => {
@@ -594,6 +629,8 @@ export default function App() {
         onDownload={handleDownload}
         onExportHtml={() => void handleExportHtml()}
         onPrint={handlePrint}
+        exportOpen={exportOpen}
+        onExportOpenChange={setExportOpen}
         onToggleTheme={cycleTheme}
       />
       <Workbench
@@ -765,6 +802,7 @@ export default function App() {
               notify(granted ? 'Persistent storage granted' : 'Storage request was not granted'),
             );
           }}
+          onOpenShortcuts={() => setPanel('shortcuts')}
           onClose={() => setPanel(null)}
         />
       ) : null}
@@ -802,6 +840,8 @@ export default function App() {
       {panel === 'help' ? (
         <MarkdownHelp onInsert={insertSnippet} onClose={() => setPanel(null)} />
       ) : null}
+
+      {panel === 'shortcuts' ? <ShortcutsDialog onClose={() => setPanel(null)} /> : null}
 
       {panel === 'history' ? (
         <HistoryModal
