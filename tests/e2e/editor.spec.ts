@@ -294,6 +294,27 @@ test('serves the sintaks.dev favicon and links it from the document', async ({ p
   expect(body).toContain('rx="14"');
 });
 
+test('offers donation links that open in a new tab', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await page.getByRole('button', { name: 'Support this project' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Support this project' });
+  await expect(dialog).toBeVisible();
+  for (const [name, href] of [
+    ['GitHub Sponsors', 'https://github.com/sponsors/sintaksdev'],
+    ['Ko-fi', 'https://ko-fi.com/rendieka'],
+    ['Trakteer', 'https://trakteer.id/rendi_eka4'],
+    ['Saweria', 'https://saweria.co/rendies'],
+  ]) {
+    const link = dialog.getByRole('link', { name });
+    await expect(link).toHaveAttribute('href', href);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', /noopener/);
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+});
+
 test('lists the editor shortcuts and leaves browser keys alone', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.cm-content')).toBeVisible();

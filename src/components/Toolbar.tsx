@@ -26,6 +26,7 @@ interface ToolbarProps {
   onExportOpenChange: (open: boolean) => void;
   onToggleTheme: () => void;
   onInstall: () => void;
+  onDonate: () => void;
 }
 
 const MODES: { id: ViewMode; label: string; icon: IconName; description: string }[] = [
@@ -237,6 +238,15 @@ export default function Toolbar(props: ToolbarProps) {
         </div>
       </div>
 
+      <button
+        type="button"
+        class="btn btn--ghost btn--icon toolbar__donate"
+        data-tooltip="Support this project with a donation"
+        aria-label="Support this project"
+        onClick={props.onDonate}
+      >
+        <Icon name="heart" />
+      </button>
       {props.canInstall ? (
         <button
           type="button"

@@ -13,6 +13,7 @@ import CleanupModal from './components/CleanupModal';
 import DiffPanel from './components/DiffPanel';
 import OutlineModal from './components/OutlineModal';
 import MarkdownHelp from './components/MarkdownHelp';
+import DonateDialog from './components/DonateDialog';
 import ShortcutsDialog from './components/ShortcutsDialog';
 import HistoryModal from './components/HistoryModal';
 import SourceEditor, { type ContentOrigin } from './editors/SourceEditor';
@@ -72,7 +73,7 @@ import { requestPersistentStorage } from './state/storage';
 import { usePwa } from './state/pwa';
 
 type Panel =
-  'docs' | 'settings' | 'cleanup' | 'diff' | 'outline' | 'history' | 'help' | 'shortcuts' | null;
+  'docs' | 'settings' | 'cleanup' | 'diff' | 'outline' | 'history' | 'help' | 'shortcuts' | 'donate' | null;
 
 interface RichEditorProps {
   docId: string;
@@ -706,6 +707,7 @@ export default function App() {
         onExportOpenChange={setExportOpen}
         onToggleTheme={cycleTheme}
         onInstall={pwa.install}
+        onDonate={() => setPanel('donate')}
       />
       <Workbench
         doc={doc}
@@ -914,6 +916,7 @@ export default function App() {
       ) : null}
 
       {panel === 'shortcuts' ? <ShortcutsDialog onClose={() => setPanel(null)} /> : null}
+      {panel === 'donate' ? <DonateDialog onClose={() => setPanel(null)} /> : null}
 
       {panel === 'history' ? (
         <HistoryModal

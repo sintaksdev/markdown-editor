@@ -1754,3 +1754,57 @@ body:has(.modal-backdrop) .toasts {
   top: var(--space-3);
   bottom: auto;
 }
+
+/* Donation dialog: flat rows matching the shortcut sheet. */
+.donate__list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+}
+
+.donate__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+}
+
+.donate__list li:last-child .donate__link {
+  border-bottom: 0;
+}
+
+.donate__link:hover .donate__name {
+  color: var(--brand);
+}
+
+.donate__link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm, 4px);
+}
+
+.donate__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.donate__name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.donate__description {
+  color: var(--muted-content);
+  font-size: 11px;
+}
+
+.donate__link svg {
+  color: var(--muted-content);
+  flex-shrink: 0;
+}
