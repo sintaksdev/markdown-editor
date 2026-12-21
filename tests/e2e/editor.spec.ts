@@ -300,12 +300,13 @@ test('offers donation links that open in a new tab', async ({ page }) => {
   await page.getByRole('button', { name: 'Support this project' }).click();
   const dialog = page.getByRole('dialog', { name: 'Support this project' });
   await expect(dialog).toBeVisible();
-  for (const [name, href] of [
+  const platforms: [string, string][] = [
     ['GitHub Sponsors', 'https://github.com/sponsors/sintaksdev'],
     ['Ko-fi', 'https://ko-fi.com/rendieka'],
     ['Trakteer', 'https://trakteer.id/rendi_eka4'],
     ['Saweria', 'https://saweria.co/rendies'],
-  ]) {
+  ];
+  for (const [name, href] of platforms) {
     const link = dialog.getByRole('link', { name });
     await expect(link).toHaveAttribute('href', href);
     await expect(link).toHaveAttribute('target', '_blank');
