@@ -57,6 +57,19 @@ describe('htmlDocument', () => {
   });
 
   it('only allows inline scripts when explicitly requested', () => {
-    expect(buildSandboxedHtml('<p>x</p>', true)).toContain("script-src 'unsafe-inline'");
+    expect(buildSandboxedHtml('<p>x</p>', { allowScripts: true })).toContain("script-src 'unsafe-inline'");
+    expect(buildSandboxedHtml('<p>x</p>')).not.toContain('script-src');
+  });
+
+  it('blocks remote media by default and allows it on request', () => {
+    const strict = buildSandboxedHtml('<img src="https://example.com/a.png">');
+    expect(strict).toContain("img-src data: blob:;");
+    expect(strict).not.toContain('img-src data: blob: https:');
+
+    const relaxed = buildSandboxedHtml('<img src="https://example.com/a.png">', {
+      allowRemoteMedia: true,
+    });
+    expect(relaxed).toContain('img-src data: blob: https:');
+    expect(relaxed).toContain('media-src data: blob: https:');
   });
 });

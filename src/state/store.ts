@@ -61,7 +61,17 @@ export const activeDocument = computed<DocumentRecord | null>(
 
 const pending = new Map<string, DocumentRecord>();
 let flushTimer: ReturnType<typeof setTimeout> | undefined;
-let preferencesTimer: ReturnType<typeof setTimeout> | undefined;
+
+const PREFS_KEY = 'sintaks-editor-preferences';
+
+const readLocalPreferences = (): EditorPreferences | null => {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    return raw ? (JSON.parse(raw) as EditorPreferences) : null;
+  } catch {
+    return null;
+  }
+};
 
 const flush = async () => {
   if (pending.size === 0) return;
@@ -84,9 +94,15 @@ export const flushPending = async (): Promise<void> => {
   await flush();
 };
 
+// Preferences are tiny and rare, so they are mirrored to localStorage (synchronous,
+// survives an instant reload) and written to IndexedDB (durable, larger quota).
 const persistPreferences = () => {
-  clearTimeout(preferencesTimer);
-  preferencesTimer = setTimeout(() => void savePreferences(preferences.value), 200);
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(preferences.value));
+  } catch {
+    // private mode / quota: IndexedDB below is the fallback
+  }
+  void savePreferences(preferences.value);
 };
 
 export const initialize = async (): Promise<void> => {
@@ -95,7 +111,11 @@ export const initialize = async (): Promise<void> => {
     loadPreferences(),
   ]);
 
-  const merged: EditorPreferences = { ...DEFAULT_PREFERENCES, ...(storedPreferences ?? {}) };
+  const merged: EditorPreferences = {
+    ...DEFAULT_PREFERENCES,
+    ...(storedPreferences ?? {}),
+    ...(readLocalPreferences() ?? {}),
+  };
   preferences.value = merged;
 
   if (storedDocuments.length === 0) {

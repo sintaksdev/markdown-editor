@@ -51,6 +51,13 @@ export default function HtmlWysiwyg({ docId, value, preferences, onChange, contr
         const headings = host.current?.querySelectorAll('h1, h2, h3, h4, h5, h6');
         headings?.[index]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       },
+      insertMedia: (embed) => {
+        const html =
+          embed.kind === 'image'
+            ? `<img src="${embed.src}" alt="${embed.alt.replace(/"/g, '&quot;')}">`
+            : `<${embed.kind} controls src="${embed.src}"></${embed.kind}>`;
+        engine.insertHtml(html);
+      },
       runCommand: (command, commandValue) => engine.exec(command as HtmlCommand, commandValue),
       queryState: (command) => engine.isActive(command as HtmlCommand),
     };

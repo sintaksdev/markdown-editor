@@ -87,12 +87,31 @@ export const createContentEditableAdapter = (): HtmlEditorAdapter => {
 
     focus: () => host?.focus(),
 
+    insertHtml(html) {
+      if (!host) return;
+      host.focus();
+      document.execCommand('insertHTML', false, html);
+      emit();
+    },
+
     exec(command, value) {
       if (!host) return;
       host.focus();
 
       if (command === 'table') {
         document.execCommand('insertHTML', false, TABLE_HTML);
+        emit();
+        return;
+      }
+
+      if (command === 'image') {
+        const url = window.prompt('Image URL (data: or https:)', value ?? 'https://');
+        if (!url?.trim()) return;
+        document.execCommand(
+          'insertHTML',
+          false,
+          `<img src="${url.trim().replace(/"/g, '&quot;')}" alt="">`,
+        );
         emit();
         return;
       }

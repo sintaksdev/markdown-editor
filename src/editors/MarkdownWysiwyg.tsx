@@ -5,6 +5,8 @@ import { TableKit } from '@tiptap/extension-table';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import { Markdown } from 'tiptap-markdown';
+import { MarkdownImage, MediaBlock } from './extensions/mediaNodes';
+import { imageFileToEmbed, pickMediaFile, type MediaEmbed } from '../lib/media';
 import type { EditorPreferences } from '../lib/types';
 import type { EditorController } from './controller';
 import FormatBar from '../components/FormatBar';
@@ -15,6 +17,7 @@ interface Props {
   preferences: EditorPreferences;
   onChange: (markdown: string) => void;
   controller: { current: EditorController | null };
+  onNotify?: (message: string, tone?: 'info' | 'error') => void;
 }
 
 const getMarkdown = (editor: Editor): string =>
@@ -23,14 +26,23 @@ const getMarkdown = (editor: Editor): string =>
 
 const LINK_PROMPT = 'Link URL (leave empty to remove)';
 
-export default function MarkdownWysiwyg({ docId, value, preferences, onChange, controller }: Props) {
+export default function MarkdownWysiwyg({
+  docId,
+  value,
+  preferences,
+  onChange,
+  controller,
+  onNotify,
+}: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editorRef = useRef<Editor | null>(null);
   const onChangeRef = useRef(onChange);
+  const onNotifyRef = useRef(onNotify);
   const applyingExternal = useRef(false);
   const [, forceRender] = useState(0);
 
   onChangeRef.current = onChange;
+  onNotifyRef.current = onNotify;
 
   useEffect(() => {
     if (!host.current) return;
@@ -50,6 +62,8 @@ export default function MarkdownWysiwyg({ docId, value, preferences, onChange, c
         TableKit.configure({ table: { resizable: false } }),
         TaskList,
         TaskItem.configure({ nested: true }),
+        MarkdownImage,
+        MediaBlock,
         Markdown.configure({
           html: true,
           tightLists: true,
@@ -93,6 +107,13 @@ export default function MarkdownWysiwyg({ docId, value, preferences, onChange, c
         const target = headings?.[index];
         target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       },
+      insertMedia: (embed: MediaEmbed) => {
+        if (embed.kind === 'image') {
+          editor.chain().focus().setImage({ src: embed.src, alt: embed.alt }).run();
+          return;
+        }
+        editor.chain().focus().insertContent({ type: 'mediaBlock', attrs: { kind: embed.kind, src: embed.src } }).run();
+      },
       queryState: (command, commandValue) => {
         if (command === 'heading') {
           return Number(commandValue?.replace('h', '')) === editor.getAttributes('heading').level;
@@ -118,6 +139,27 @@ export default function MarkdownWysiwyg({ docId, value, preferences, onChange, c
     editor.commands.setContent(value, { emitUpdate: false });
     applyingExternal.current = false;
   }, [value]);
+
+  const insertMediaFile = async () => {
+    const file = await pickMediaFile();
+    if (!file) return;
+    const result = await imageFileToEmbed(file);
+    if ('error' in result) {
+      onNotifyRef.current?.(result.error, 'error');
+      return;
+    }
+    const editor = editorRef.current;
+    if (!editor) return;
+    if (result.embed.kind === 'image') {
+      editor.chain().focus().setImage({ src: result.embed.src, alt: result.embed.alt }).run();
+    } else {
+      editor
+        .chain()
+        .focus()
+        .insertContent({ type: 'mediaBlock', attrs: { kind: result.embed.kind, src: result.embed.src } })
+        .run();
+    }
+  };
 
   const runCommand = (command: string, commandValue?: string) => {
     const editor = editorRef.current;
@@ -165,6 +207,9 @@ export default function MarkdownWysiwyg({ docId, value, preferences, onChange, c
         break;
       case 'table':
         chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+        break;
+      case 'image':
+        void insertMediaFile();
         break;
       case 'link': {
         const previous = editor.getAttributes('link').href as string | undefined;

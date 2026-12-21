@@ -16,9 +16,10 @@ deliberate deviations recorded in `README.md`:
   evaluated in Phase 0 and rejected (bundle size and content rewriting). It sits behind
   `src/editors/htmlAdapter.ts`.
 
-Remaining open items: exact brand logo assets beyond the generated PWA icons, the S3/CDN account
-details for `editor.sintaks.dev`, and Phase 5 stretch work (cloud drives, Mermaid/KaTeX, AI gateway
-actions).
+Mermaid diagrams and media handling (images, video, audio; paste, drop, and preview) are also
+shipped ahead of their Phase 5 slot. Remaining open items: exact brand logo assets beyond the
+generated PWA icons, the S3/CDN account details for `editor.sintaks.dev`, KaTeX, cloud drives, and
+AI gateway actions.
 
 ## Vision
 
@@ -151,7 +152,8 @@ All candidates below are MIT/permissive, so forking, rebranding and self-hosting
 - [ ] **Cloud drive connectors** (Google Drive / Dropbox / OneDrive): open from and save back to the user's own drive, no project backend
 - [ ] Optional sync via Git or WebDAV
 - [ ] Optional script-enabled HTML preview behind an explicit warning toggle
-- [ ] Mermaid and KaTeX rendering in the preview, loaded lazily
+- [x] Mermaid rendering in the preview, loaded lazily
+- [ ] KaTeX rendering for math blocks, loaded lazily
 - [ ] Browser extension or bookmarklet that sends the current AI chat response to the editor
 - [ ] Custom cleanup rules and user-defined transforms
 - [ ] Optional "ask AI to fix this" integration — naturally via the sintaks.dev AI Gateway, or a user-supplied API key

@@ -82,18 +82,26 @@ a { color: #0062e1; }
 }
 `;
 
+export interface SandboxOptions {
+  allowScripts?: boolean;
+  allowRemoteMedia?: boolean;
+}
+
 /**
  * Builds the `srcdoc` for the HTML preview iframe. Scripts and network access
- * stay blocked by the sandbox attribute plus this CSP; only inline styles and
- * data/blob images are allowed so AI-generated markup can render safely.
+ * stay blocked by the sandbox attribute plus this CSP; only inline styles,
+ * data/blob media, and (when explicitly enabled) remote media are allowed so
+ * AI-generated markup can render safely.
  */
-export const buildSandboxedHtml = (content: string, allowScripts = false): string => {
+export const buildSandboxedHtml = (content: string, options: SandboxOptions = {}): string => {
+  const { allowScripts = false, allowRemoteMedia = false } = options;
+  const remote = allowRemoteMedia ? ' https:' : '';
   const csp = [
     "default-src 'none'",
     "style-src 'unsafe-inline'",
-    "img-src data: blob:",
-    "font-src data:",
-    "media-src data: blob:",
+    `img-src data: blob:${remote}`,
+    'font-src data:',
+    `media-src data: blob:${remote}`,
     allowScripts ? "script-src 'unsafe-inline'" : '',
   ]
     .filter(Boolean)

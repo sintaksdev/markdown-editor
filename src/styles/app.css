@@ -1247,3 +1247,27 @@ input[type='checkbox'] {
     margin: 18mm 16mm;
   }
 }
+
+/* ---------- Embedded media ---------- */
+
+.wysiwyg .ProseMirror img,
+.wysiwyg .ProseMirror video,
+.wysiwyg .ProseMirror audio,
+.html-editor__canvas video,
+.html-editor__canvas audio {
+  max-width: 100%;
+  height: auto;
+}
+
+.wysiwyg .ProseMirror video,
+.wysiwyg .ProseMirror audio,
+.html-editor__canvas video,
+.html-editor__canvas audio {
+  display: block;
+  margin: 0.8em 0;
+}
+
+.wysiwyg .ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

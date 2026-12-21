@@ -19,7 +19,11 @@ This repository owns the standalone Markdown and HTML editor for `sintaks.dev`, 
 - One canonical string per document (`DocumentRecord.content` + `type`). Never persist editor
   JSON or DOM state as the source of truth.
 - Keep Markdown rendering sanitized (DOMPurify) and HTML previews inside a sandboxed iframe with a
-  strict CSP. Do not add a script-enabled preview without an explicit, confirmed user action.
+  strict CSP. Remote media stays opt-in; scripts are never enabled from the UI.
+- Mermaid and its layout engines must stay in lazy chunks and out of the install-time precache
+  (`vite.config.ts` glob list). Keep `securityLevel: 'strict'`.
+- Media embeds go through `src/lib/media.ts` (5 MB cap, data URLs) so documents remain
+  self-contained. Markdown images must round-trip through the WYSIWYG editor.
 - Keep the HTML WYSIWYG behind `src/editors/htmlAdapter.ts`.
 - Cleanup transforms in `src/lib/cleanup/` stay pure functions with unit tests.
 

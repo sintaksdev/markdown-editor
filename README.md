@@ -40,6 +40,9 @@ pnpm deploy         # build and upload dist/ to S3-compatible storage
 | HTML WYSIWYG | DOM-preserving contenteditable engine that edits `<body>` and keeps `<head>`, `<title>`, `<style>` and body attributes |
 | Layout | Desktop split (source + rich), single-pane source/rich/preview; mobile segmented switcher; per-device mode memory |
 | Preview | Sanitized Markdown (markdown-it + DOMPurify) with syntax highlighting and copy buttons; HTML in a sandboxed iframe with a strict CSP |
+| Diagrams | ` ```mermaid ` fences render to inline SVG, theme-aware, lazy-loaded; the fenced source stays copyable and invalid diagrams fall back to code |
+| Media | Images, video, and audio from paste, drag-drop, the insert picker, or data URLs; 5 MB embed cap; remote media is opt-in in the HTML preview |
+| Themes | Light, dark, and system, with a one-click toolbar toggle and no flash on load |
 | File I/O | Open, drag-and-drop, clipboard paste with type detection, download, File System Access save-in-place (Chromium) |
 | Persistence | IndexedDB autosave (300 ms debounce), last document restored, 20 local snapshots per document |
 | AI cleanup | Strip preambles/closers, unwrap whole-response fences, normalize headings, fix list indentation, extract HTML from prose |
@@ -66,6 +69,8 @@ src/
 ├── lib/
 │   ├── markdown.ts         # renderer + sanitizer + standalone HTML export
 │   ├── htmlDocument.ts     # full-document split/reassemble + sandbox CSP
+│   ├── mermaid.ts          # lazy diagram renderer (theme-aware, strict security)
+│   ├── media.ts            # media detection, data-URL embeds, snippets
 │   ├── cleanup/            # pure AI-output cleanup transforms
 │   └── detectType.ts       # paste heuristic (markdown vs html)
 └── styles/                 # tokens.css, app.css, preview.css
@@ -88,6 +93,14 @@ updated after a 200 ms debounce so typing never fights the serializer.
   attributes do not survive, and it ships ~870 kB minified JS plus 135 kB CSS. The shipped engine
   edits the body DOM in place, costs no extra JS, and sits behind `src/editors/htmlAdapter.ts` so a
   library can be dropped in later without touching the shell.
+- **Mermaid**: rendered on demand from a lazy chunk graph (~5 MB of raw chunks, never in the initial
+  bundle). It is deliberately excluded from the install-time precache and cached by the service
+  worker on first use, so the offline install stays around 1.4 MB. Rendering uses
+  `securityLevel: 'strict'` with error rendering suppressed; a broken diagram keeps its code block
+  and shows a failure badge.
+- **Media**: images use a Markdown image node (so `![alt](src)` round-trips), video/audio use a
+  small atom node that serializes back to raw HTML. Embeds are capped at 5 MB per file and stored as
+  data URLs, so documents stay self-contained and offline-safe.
 - **Initial JS**: see `pnpm check:bundle` output; budget is enforced in CI.
 
 ## Security
@@ -96,7 +109,9 @@ updated after a 200 ms debounce so typing never fights the serializer.
   stripped; external links get `rel="noopener noreferrer"`).
 - HTML previews render inside `<iframe sandbox="">` with
   `default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:`. Scripts and network access
-  are blocked; nothing is relaxed without an explicit user action.
+  are blocked by default; the preview header offers an explicit **Remote media: on** toggle that
+  only relaxes `img-src`/`media-src` to `https:`. Scripts are never enabled from the UI.
+- Mermaid runs with `securityLevel: 'strict'` so diagram labels cannot inject HTML or click handlers.
 - No content leaves the browser without an explicit download, copy, or save action.
 
 ## Deployment

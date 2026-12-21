@@ -5,6 +5,7 @@ import { TableKit } from '@tiptap/extension-table';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import { Markdown } from 'tiptap-markdown';
+import { MarkdownImage, MediaBlock } from '../../src/editors/extensions/mediaNodes';
 
 import fixture from '../fixtures/ai-roundtrip.md?raw';
 
@@ -21,6 +22,8 @@ const createEditor = (content: string): Editor => {
       TableKit,
       TaskList,
       TaskItem.configure({ nested: true }),
+      MarkdownImage,
+      MediaBlock,
       Markdown.configure({ html: true, tightLists: true, linkify: true, bulletListMarker: '-' }),
     ],
   });
@@ -79,6 +82,21 @@ describe('Tiptap markdown round-trip', () => {
     expect(output).toContain('*italic*');
     expect(output).toContain('`inline code`');
     expect(output).toContain('[link](https://sintaks.dev)');
+  });
+
+  it('preserves markdown images', () => {
+    const output = roundTrip('![chart](https://example.com/chart.png)');
+    expect(output).toContain('![chart](https://example.com/chart.png)');
+  });
+
+  it('preserves video and audio blocks as raw HTML', () => {
+    const output = roundTrip(
+      '<video controls src="https://example.com/a.mp4"></video>\n\n<audio controls src="https://example.com/a.mp3"></audio>',
+    );
+    expect(output).toContain('<video');
+    expect(output).toContain('a.mp4');
+    expect(output).toContain('<audio');
+    expect(output).toContain('a.mp3');
   });
 
   it('does not silently delete content on a second round-trip', () => {

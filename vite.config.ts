@@ -45,10 +45,44 @@ export default defineConfig({
         },
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        // Precache the app shell plus the chunks needed for offline editing.
+        // Mermaid and its layout engines are several megabytes and are cached on
+        // first use by the runtime route below instead of at install time.
+        globPatterns: [
+          'index.html',
+          'manifest.webmanifest',
+          'robots.txt',
+          'icons/**',
+          'assets/*.css',
+          'assets/*.woff2',
+          'assets/index-*.js',
+          'assets/rolldown-runtime-*.js',
+          'assets/workbox-window*.js',
+          'assets/MarkdownWysiwyg-*.js',
+          'assets/HtmlWysiwyg-*.js',
+          'assets/FormatBar-*.js',
+          'assets/PreviewPane-*.js',
+          'assets/preview-*.js',
+          'assets/markdown-*.js',
+          'assets/markdown-it-task-lists-*.js',
+          'assets/highlight-*.js',
+          'assets/diff-*.js',
+          'assets/htmlDocument-*.js',
+          'assets/htmlToMd-*.js',
+        ],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/.*\.(?:js|css)$/,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'editor-lazy-assets',
+              expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
+        ],
       },
     }),
   ],

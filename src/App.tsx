@@ -16,6 +16,15 @@ import { useLazyComponent } from './lib/useLazyComponent';
 import Icon from './components/Icon';
 import { detectType } from './lib/detectType';
 import {
+  imageFileToEmbed,
+  isTextDocument,
+  mediaFromDataTransfer,
+  mediaKindOf,
+  mediaSnippet,
+  pickMediaFile,
+  type MediaEmbed,
+} from './lib/media';
+import {
   downloadText,
   openFileDialog,
   pickFileHandle,
@@ -61,6 +70,7 @@ interface RichEditorProps {
   preferences: EditorPreferences;
   onChange: (value: string) => void;
   controller: { current: EditorController | null };
+  onNotify?: (message: string, tone?: 'info' | 'error') => void;
 }
 
 interface LoadedRichEditor {
@@ -90,6 +100,7 @@ export default function App() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [fileHandle, setFileHandle] = useState<FileSystemFileHandle | null>(null);
   const [sourceBackup, setSourceBackup] = useState<string | null>(null);
+  const [allowRemoteMedia, setAllowRemoteMedia] = useState(false);
 
   const sourceController = useRef<EditorController | null>(null);
   const richController = useRef<EditorController | null>(null);
@@ -109,10 +120,11 @@ export default function App() {
   const showRich = mode === 'wysiwyg' || mode === 'split';
   const showPreview = mode === 'preview';
 
-  const PreviewPane = useLazyComponent<{ type: DocType; content: string }>(
-    loadPreviewPane,
-    showPreview,
-  );
+  const PreviewPane = useLazyComponent<{
+    type: DocType;
+    content: string;
+    allowRemoteMedia?: boolean;
+  }>(loadPreviewPane, showPreview);
 
   const notify = (message: string, options?: Omit<ToastState, 'id' | 'message'>) => {
     setToast({ id: Date.now(), message, ...options });
@@ -250,8 +262,64 @@ export default function App() {
     notify(`Pasted as ${type === 'markdown' ? 'Markdown' : 'HTML'}`);
   };
 
+  const insertEmbed = (embed: MediaEmbed) => {
+    const current = activeDocument.value;
+    if (!current) return;
+
+    const richFocused = Boolean(richPane.current?.contains(document.activeElement));
+    if (showRich && richFocused && richController.current?.insertMedia) {
+      richController.current.insertMedia?.(embed);
+      return;
+    }
+    if (showSource && sourceController.current?.insertText) {
+      sourceController.current.insertText(`\n${mediaSnippet(embed, current.type)}\n`);
+      return;
+    }
+    if (showRich && richController.current?.insertMedia) {
+      richController.current.insertMedia?.(embed);
+      return;
+    }
+    updateContent(`${current.content.trimEnd()}\n\n${mediaSnippet(embed, current.type)}\n`);
+  };
+
+  const embedMediaFiles = async (files: File[]) => {
+    for (const file of files.slice(0, 6)) {
+      const result = await imageFileToEmbed(file);
+      if ('error' in result) {
+        notify(result.error, { tone: 'error' });
+        continue;
+      }
+      insertEmbed(result.embed);
+    }
+  };
+
+  const handleInsertMedia = async () => {
+    const file = await pickMediaFile();
+    if (file) await embedMediaFiles([file]);
+  };
+
+  const embedRef = useRef(embedMediaFiles);
+  embedRef.current = embedMediaFiles;
+
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      const files = mediaFromDataTransfer(event.clipboardData);
+      if (files.length === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void embedRef.current(files);
+    };
+    window.addEventListener('paste', onPaste, true);
+    return () => window.removeEventListener('paste', onPaste, true);
+  }, []);
+
   const handleDrop = async (files: File[]) => {
-    const file = files[0];
+    const media = files.filter((file) => mediaKindOf(file) !== null);
+    if (media.length > 0) {
+      await embedMediaFiles(media);
+      return;
+    }
+    const file = files.find(isTextDocument) ?? files[0];
     if (!file) return;
     loadDocument(await readDroppedFile(file));
   };
@@ -355,10 +423,10 @@ export default function App() {
     setTimeout(() => sourceController.current?.goToLine(entry.line), 50);
   };
 
+  // One click switches between the two explicit themes; "system" remains in Settings.
   const cycleTheme = () => {
-    const order = ['system', 'light', 'dark'] as const;
-    const next = order[(order.indexOf(prefs.theme) + 1) % order.length] ?? 'system';
-    setPreference('theme', next);
+    const resolved = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+    setPreference('theme', resolved === 'dark' ? 'light' : 'dark');
   };
 
   const handleSourceChange = (value: string) => {
@@ -449,6 +517,7 @@ export default function App() {
         onNew={() => newDocument('markdown')}
         onOpen={() => void handleOpen()}
         onPaste={() => void handlePaste()}
+        onInsertMedia={() => void handleInsertMedia()}
         onDownload={handleDownload}
         onExportHtml={() => void handleExportHtml()}
         onPrint={handlePrint}
@@ -536,6 +605,7 @@ export default function App() {
                   preferences={prefs}
                   onChange={handleRichChange}
                   controller={richController}
+                  onNotify={(message, tone) => notify(message, { tone })}
                 />
               ) : (
                 <p class="pane__loading">Loading editor…</p>
@@ -555,8 +625,23 @@ export default function App() {
               </button>
             </div>
             <div class="pane__body">
+              {doc.type === 'html' ? (
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--sm"
+                  aria-pressed={allowRemoteMedia}
+                  title="Allow remote images and media in the sandboxed preview"
+                  onClick={() => setAllowRemoteMedia((value) => !value)}
+                >
+                  Remote media: {allowRemoteMedia ? 'on' : 'off'}
+                </button>
+              ) : null}
               {PreviewPane ? (
-                <PreviewPane type={doc.type} content={doc.content} />
+                <PreviewPane
+                  type={doc.type}
+                  content={doc.content}
+                  allowRemoteMedia={allowRemoteMedia}
+                />
               ) : (
                 <p class="pane__loading">Loading preview…</p>
               )}

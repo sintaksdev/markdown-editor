@@ -40,6 +40,7 @@ const GROUP_BLOCKS: ButtonSpec[] = [
 ];
 
 const GROUP_MISC: ButtonSpec[] = [
+  { command: 'image', label: 'Insert image or media', icon: 'image' },
   { command: 'link', label: 'Link', icon: 'link' },
   { command: 'undo', label: 'Undo', icon: 'undo' },
   { command: 'redo', label: 'Redo', icon: 'redo' },

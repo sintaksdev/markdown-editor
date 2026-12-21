@@ -200,3 +200,41 @@
 :root[data-theme='dark'] .preview-prose .hljs-variable {
   color: oklch(0.82 0.13 60);
 }
+
+/* ---------- Media and diagrams ---------- */
+
+.preview-prose video,
+.preview-prose audio {
+  display: block;
+  max-width: 100%;
+  margin: 1em 0;
+}
+
+.preview-prose iframe {
+  max-width: 100%;
+  border: 0;
+}
+
+.mermaid-diagram {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) 0;
+  overflow-x: auto;
+}
+
+.mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.code-block pre[hidden] {
+  display: none;
+}
+
+.code-block[data-mermaid-error] .code-block__head span {
+  color: var(--danger);
+}
+
+.code-block[data-mermaid-error] .code-block__head span::after {
+  content: ' · diagram could not render';
+}

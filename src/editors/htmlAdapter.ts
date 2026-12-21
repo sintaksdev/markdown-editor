@@ -1,8 +1,3 @@
-/**
- * Contract every HTML WYSIWYG engine must satisfy. The editor ships with a
- * DOM-preserving contenteditable engine; a library such as HugeRTE or SunEditor
- * can be swapped in by implementing this interface without touching the shell.
- */
 export type HtmlCommand =
   | 'bold'
   | 'italic'
@@ -19,6 +14,7 @@ export type HtmlCommand =
   | 'link'
   | 'rule'
   | 'table'
+  | 'image'
   | 'undo'
   | 'redo'
   | 'removeFormat';
@@ -29,6 +25,7 @@ export interface HtmlEditorAdapter {
   getHtml: () => string;
   focus: () => void;
   exec: (command: HtmlCommand, value?: string) => void;
+  insertHtml: (html: string) => void;
   isActive: (command: HtmlCommand) => boolean;
   destroy: () => void;
 }

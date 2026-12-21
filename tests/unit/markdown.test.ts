@@ -46,6 +46,29 @@ describe('renderMarkdown', () => {
     expect(html).not.toContain('href="javascript:');
   });
 
+  it('renders images with src and alt intact', () => {
+    const html = renderMarkdown('![a chart](https://example.com/chart.png)');
+    expect(html).toContain('<img src="https://example.com/chart.png" alt="a chart">');
+  });
+
+  it('renders data-url images', () => {
+    const html = renderMarkdown('![x](data:image/png;base64,AAAA)');
+    expect(html).toContain('src="data:image/png;base64,AAAA"');
+  });
+
+  it('keeps video and audio elements', () => {
+    const html = renderMarkdown('<video controls src="https://example.com/a.mp4"></video>');
+    expect(html).toContain('<video');
+    expect(html).toContain('src="https://example.com/a.mp4"');
+    expect(html).toContain('controls');
+  });
+
+  it('keeps mermaid fences as a code block for the renderer', () => {
+    const html = renderMarkdown('```mermaid\ngraph TD; A-->B;\n```');
+    expect(html).toContain('language-mermaid');
+    expect(html).toContain('data-code-copy');
+  });
+
   it('adds noopener to external links', () => {
     const html = renderMarkdown('[site](https://sintaks.dev)');
     expect(html).toContain('rel="noopener noreferrer"');

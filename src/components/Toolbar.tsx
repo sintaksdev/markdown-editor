@@ -14,6 +14,7 @@ interface ToolbarProps {
   onNew: () => void;
   onOpen: () => void;
   onPaste: () => void;
+  onInsertMedia: () => void;
   onDownload: () => void;
   onExportHtml: () => void;
   onPrint: () => void;
@@ -163,6 +164,16 @@ export default function Toolbar(props: ToolbarProps) {
           <span class="toolbar__group--desktop">Download</span>
         </button>
 
+        <button
+          type="button"
+          class="btn btn--ghost btn--icon"
+          title={`Theme: ${props.theme} (click to switch)`}
+          aria-label="Switch light or dark theme"
+          onClick={props.onToggleTheme}
+        >
+          <Icon name={props.theme === 'dark' ? 'moon' : props.theme === 'light' ? 'sun' : 'monitor'} />
+        </button>
+
         <div class="menu-wrap" ref={menuRef}>
           <button
             type="button"
@@ -185,6 +196,9 @@ export default function Toolbar(props: ToolbarProps) {
               </button>
               <button type="button" onClick={() => menuAction(props.onPaste)}>
                 Paste from clipboard
+              </button>
+              <button type="button" onClick={() => menuAction(props.onInsertMedia)}>
+                Insert image or media
               </button>
               <button type="button" onClick={() => menuAction(props.onDownload)}>
                 Download {props.doc.type === 'markdown' ? '.md' : '.html'}

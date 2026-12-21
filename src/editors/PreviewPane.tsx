@@ -6,6 +6,7 @@ import type { DocType } from '../lib/types';
 interface Props {
   type: DocType;
   content: string;
+  allowRemoteMedia?: boolean;
 }
 
 const useDebouncedValue = <Value,>(value: Value, delay: number): Value => {
@@ -17,7 +18,7 @@ const useDebouncedValue = <Value,>(value: Value, delay: number): Value => {
   return debounced;
 };
 
-export default function PreviewPane({ type, content }: Props) {
+export default function PreviewPane({ type, content, allowRemoteMedia = false }: Props) {
   const [highlighterReady, setHighlighterReady] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const debouncedContent = useDebouncedValue(content, 140);
@@ -41,9 +42,44 @@ export default function PreviewPane({ type, content }: Props) {
   }, [type, debouncedContent, highlighterReady]);
 
   const sandboxed = useMemo(
-    () => (type === 'html' ? buildSandboxedHtml(debouncedContent) : ''),
-    [type, debouncedContent],
+    () => (type === 'html' ? buildSandboxedHtml(debouncedContent, { allowRemoteMedia }) : ''),
+    [type, debouncedContent, allowRemoteMedia],
   );
+
+  // Diagrams and lazy-loading hints are applied to the rendered DOM after sanitizing.
+  useEffect(() => {
+    if (type !== 'markdown') return;
+    const root = container.current;
+    if (!root) return;
+
+    root.querySelectorAll<HTMLImageElement>('.preview-prose img').forEach((image) => {
+      image.loading = 'lazy';
+      image.referrerPolicy = 'no-referrer';
+    });
+
+    let cancelled = false;
+    void import('../lib/mermaid').then(({ renderMermaidBlocks }) => {
+      if (!cancelled) void renderMermaidBlocks(root);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [type, html]);
+
+  // Mermaid bakes its theme into the SVG, so re-render when the theme changes.
+  useEffect(() => {
+    if (type !== 'markdown') return;
+    const observer = new MutationObserver(() => {
+      const root = container.current;
+      if (!root) return;
+      void import('../lib/mermaid').then(({ renderMermaidBlocks }) => {
+        void renderMermaidBlocks(root);
+      });
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, [type]);
 
   const handleClick = async (event: MouseEvent) => {
     const target = event.target as HTMLElement | null;
