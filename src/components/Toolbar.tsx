@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { DocumentRecord, ThemePreference, ViewMode } from '../lib/types';
 import Icon, { type IconName } from './Icon';
+import LogoMark from './LogoMark';
 
 interface ToolbarProps {
   doc: DocumentRecord;
@@ -43,9 +44,12 @@ export default function Toolbar(props: ToolbarProps) {
     <header class="toolbar">
       <div class="toolbar__identity">
         <div class="toolbar__brand" role="img" aria-label="Sintaks.dev Editor">
-          <Icon name="logo" size={26} />
-          <span class="toolbar__name">
-            Sintaks<span>.dev</span> Editor
+          <LogoMark size={28} />
+          <span class="toolbar__lockup">
+            <span class="toolbar__wordmark">
+              Sintaks<span class="toolbar__wordmark-accent">.dev</span>
+            </span>
+            <span class="toolbar__product">editor</span>
           </span>
         </div>
         <label class="toolbar__doc">

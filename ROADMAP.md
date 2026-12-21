@@ -31,7 +31,8 @@ Still open:
 2. **Large-file performance check** with a 1 MB+ document.
 3. **i18n**: locale dictionaries and a switcher (the `t()` scaffold is English-only).
 4. **Manual screen-reader pass** (automated axe checks already run in CI).
-5. **Brand assets**: final logo/wordmark (the provided SVG uses `#1D5FFF`, tokens use `#0062e1`).
+5. ~~**Brand assets**~~: resolved. The editor uses the official `sintaks-logo.svg` mark and wordmark,
+   with `editor` stacked under `Sintaks.dev`, and generates install icons from the same geometry.
 6. **Phase 5 stretch**: script-enabled preview toggle, cloud drive connectors, Git/WebDAV sync,
    browser extension/bookmarklet, custom cleanup rules, and the sintaks.dev AI Gateway action.
 
@@ -228,5 +229,6 @@ All candidates below are MIT/permissive, so forking, rebranding and self-hosting
 
 ## Remaining open questions
 All major decisions are settled. Only minor items remain, to resolve during Phase 0:
-1. Exact brand blue hex value(s) and logo asset from sintaks.dev.
+1. ~~Exact brand blue hex value(s) and logo asset from sintaks.dev.~~ Resolved: UI stays `#0062e1`;
+   the logo uses `#0052be` from the official asset.
 2. Which S3-compatible provider and CDN/proxy will front editor.sintaks.dev (needed for the deploy script and HTTPS).

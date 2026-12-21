@@ -196,6 +196,15 @@ test('hides the Markdown helper for HTML documents', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Syntax help', exact: true })).toHaveCount(0);
 });
 
+test('shows the official mark with editor stacked under the wordmark', async ({ page }) => {
+  await page.goto('/');
+  const brand = page.getByRole('img', { name: 'Sintaks.dev Editor' });
+  await expect(brand).toBeVisible();
+  await expect(brand.locator('.toolbar__wordmark')).toHaveText('Sintaks.dev');
+  await expect(brand.locator('.toolbar__product')).toHaveText('editor');
+  await expect(brand.locator('svg.logo-mark')).toHaveCount(1);
+});
+
 test('uses Plus Jakarta Sans by default and keeps monospace as an option', async ({ page }) => {
   await page.goto('/');
   const sourceFont = await page

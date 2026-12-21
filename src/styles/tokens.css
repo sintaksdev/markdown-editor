@@ -7,6 +7,10 @@
   color-scheme: light;
 
   --brand: #0062e1;
+  /* The logo keeps its own anchors from sintaks.dev/sintaks-logo.svg. */
+  --logo-mark: #0052be;
+  --logo-accent: #0052be;
+  --logo-ink: oklch(0.995 0.002 258);
   --brand-hover: oklch(0.47 0.2 258);
   --brand-content: oklch(0.99 0.004 258);
   --brand-soft: oklch(0.95 0.035 258);
@@ -64,6 +68,9 @@
   color-scheme: dark;
 
   --brand: #3b82f6;
+  --logo-mark: #0052be;
+  --logo-accent: oklch(0.75 0.13 258);
+  --logo-ink: oklch(0.995 0.002 258);
   --brand-hover: #60a5fa;
   --brand-content: #14181f;
   --brand-soft: oklch(0.3 0.06 258);

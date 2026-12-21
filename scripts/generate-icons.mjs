@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Generates the PWA PNG icons without adding an image dependency.
- * Rasterizes a rounded brand square with a "</>" mark using 4x supersampling.
+ * Rasterizes the sintaks.dev mark from https://www.sintaks.dev/sintaks-logo.svg
+ * with 4x supersampling so install icons match the site and the toolbar.
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,7 +11,32 @@ import { deflateSync } from 'node:zlib';
 const OUT = join('public', 'icons');
 mkdirSync(OUT, { recursive: true });
 
-const BRAND = [0x00, 0x62, 0xe1];
+const BRAND = [0x00, 0x52, 0xbe];
+
+// Official mark geometry: a 64 unit square inset by 4 and scaled by 0.875.
+const MARK = { inset: 4, scale: 0.875, stroke: 5, radius: 12 };
+const STROKES = [
+  [
+    [27, 22],
+    [17, 32],
+    [27, 42],
+  ],
+  [
+    [31, 42],
+    [35, 22],
+  ],
+  [
+    [37, 22],
+    [47, 32],
+    [37, 42],
+  ],
+];
+const norm = (value) => (MARK.inset + MARK.scale * value) / 64;
+const strokeHalf = (MARK.stroke * MARK.scale) / 64 / 2;
+const markInset = MARK.inset / 64;
+const markOutset = (MARK.inset + MARK.scale * 64) / 64;
+const markRadius = (MARK.radius * MARK.scale) / 64;
+const shrink = (value, safeArea) => 0.5 + (value - 0.5) * safeArea;
 
 const crcTable = (() => {
   const table = new Int32Array(256);
@@ -83,7 +109,10 @@ const segmentDistance = (px, py, ax, ay, bx, by) => {
   const dx = bx - ax;
   const dy = by - ay;
   const lengthSquared = dx * dx + dy * dy;
-  const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared));
+  const t =
+    lengthSquared === 0
+      ? 0
+      : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared));
   const x = ax + t * dx;
   const y = ay + t * dy;
   return Math.hypot(px - x, py - y);
@@ -91,34 +120,23 @@ const segmentDistance = (px, py, ax, ay, bx, by) => {
 
 const makeIcon = ({ size, background, safeArea }) => {
   const samples = 4;
-  const scale = (value) => value * safeArea;
 
   const glyph = (x, y) => {
-    // Two chevrons "<" and ">" plus a baseline, in normalized glyph space.
-    const left = [
-      [scale(0.28), scale(0.36)],
-      [scale(0.18), scale(0.5)],
-      [scale(0.28), scale(0.64)],
-    ];
-    const right = [
-      [scale(0.72), scale(0.36)],
-      [scale(0.82), scale(0.5)],
-      [scale(0.72), scale(0.64)],
-    ];
-    const width = scale(0.032);
-
-    for (const path of [left, right]) {
-      for (let index = 0; index < path.length - 1; index += 1) {
-        const [ax, ay] = path[index];
-        const [bx, by] = path[index + 1];
-        if (segmentDistance(x, y, ax, ay, bx, by) <= width) return true;
+    const half = strokeHalf * safeArea;
+    for (const stroke of STROKES) {
+      for (let index = 0; index < stroke.length - 1; index += 1) {
+        const [ax, ay] = stroke[index];
+        const [bx, by] = stroke[index + 1];
+        const distance = segmentDistance(
+          x,
+          y,
+          shrink(norm(ax), safeArea),
+          shrink(norm(ay), safeArea),
+          shrink(norm(bx), safeArea),
+          shrink(norm(by), safeArea),
+        );
+        if (distance <= half) return true;
       }
-    }
-
-    const barY = scale(0.74);
-    const barHalf = scale(0.02);
-    if (y >= barY - barHalf && y <= barY + barHalf && x >= scale(0.32) && x <= scale(0.68)) {
-      return true;
     }
     return false;
   };
@@ -134,9 +152,10 @@ const makeIcon = ({ size, background, safeArea }) => {
         const x = (px + (sx + 0.5) / samples) / size;
         const y = (py + (sy + 0.5) / samples) / size;
 
-        const onBackground = background === 'square'
-          ? true
-          : insideRoundedRect(x, y, 0.04, 0.04, 0.96, 0.96, 0.2);
+        const onBackground =
+          background === 'square'
+            ? true
+            : insideRoundedRect(x, y, markInset, markInset, markOutset, markOutset, markRadius);
 
         if (!onBackground) continue;
         if (glyph(x, y)) {
@@ -153,13 +172,13 @@ const makeIcon = ({ size, background, safeArea }) => {
     }
 
     const total = samples * samples;
-    if (a === 0) return [0, 0, 0, 0];
-    const coverage = a / total;
+    const covered = a / 255;
+    if (covered === 0) return [0, 0, 0, 0];
     return [
-      Math.round(r / (total * coverage)),
-      Math.round(g / (total * coverage)),
-      Math.round(b / (total * coverage)),
-      Math.round(coverage),
+      Math.round(r / covered),
+      Math.round(g / covered),
+      Math.round(b / covered),
+      Math.round((covered / total) * 255),
     ];
   });
 };
@@ -171,7 +190,4 @@ const write = (name, buffer) => {
 
 write('icon-192.png', makeIcon({ size: 192, background: 'rounded', safeArea: 1 }));
 write('icon-512.png', makeIcon({ size: 512, background: 'rounded', safeArea: 1 }));
-write(
-  'icon-maskable-512.png',
-  makeIcon({ size: 512, background: 'square', safeArea: 0.78 }),
-);
+write('icon-maskable-512.png', makeIcon({ size: 512, background: 'square', safeArea: 0.78 }));

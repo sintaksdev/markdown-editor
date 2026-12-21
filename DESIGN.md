@@ -124,6 +124,11 @@ Before shipping any surface change:
 - Tokens are implemented in `src/styles/tokens.css`; components never use raw hex values.
 - This is a tool surface, not a marketing page: no hero, no ornamental badges, no gradient text.
 - Light and dark themes are both first-class and follow the system setting by default.
+- The wordmark is the official asset from `https://www.sintaks.dev/sintaks-logo.svg`, copied to
+  `public/sintaks-logo.svg`. The mark renders inline (`src/components/LogoMark.tsx`) with the same
+  geometry, and the editor stacks `editor` under `Sintaks.dev` as a product line. The logo keeps
+  its own anchors (`#0052be` for the mark and `.dev`) instead of the UI `#0062e1`; install icons are
+  generated from the same geometry by `scripts/generate-icons.mjs`.
 - Plus Jakarta Sans is the default typeface for every surface: interface, source editor, rich-text
   editor, and preview. Code blocks and inline code stay monospace. Users can switch the editor
   surfaces to monospace in settings without changing the interface font.

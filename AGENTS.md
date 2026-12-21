@@ -13,6 +13,9 @@ This repository owns the standalone Markdown and HTML editor for `sintaks.dev`, 
   source mode with a segmented switcher.
 - Use the approved brand anchors: blue `#0062e1`, white, and near-black `#14181f`. Tokens live in
   `src/styles/tokens.css`; no raw hex in components.
+- The logo is the exception: it keeps the official `sintaks-logo.svg` geometry and its `#0052be`
+  anchors through `--logo-*` tokens. Do not redraw it, and regenerate install icons with
+  `pnpm icons` if the geometry changes.
 
 ## Architecture rules
 

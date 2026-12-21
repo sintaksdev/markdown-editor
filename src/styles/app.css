@@ -87,20 +87,34 @@ textarea {
   flex: none;
 }
 
-.toolbar__brand svg {
+.logo-mark {
   display: block;
-  width: 26px;
-  height: 26px;
+  flex: none;
 }
 
-.toolbar__name {
-  font-weight: 800;
-  letter-spacing: -0.01em;
+.toolbar__lockup {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.05;
   white-space: nowrap;
 }
 
-.toolbar__name span {
-  color: var(--brand);
+.toolbar__wordmark {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.toolbar__wordmark-accent {
+  color: var(--logo-accent);
+}
+
+.toolbar__product {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--muted-content);
 }
 
 .toolbar__doc {
@@ -1198,7 +1212,7 @@ input[type='checkbox'] {
 /* ---------- Responsive ---------- */
 
 @media (max-width: 899px) {
-  .toolbar__name,
+  .toolbar__lockup,
   .toolbar__type,
   .statusbar__desktop {
     display: none;

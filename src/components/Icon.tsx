@@ -46,8 +46,7 @@ type IconName =
   | 'trash'
   | 'duplicate'
   | 'check'
-  | 'chevron-down'
-  | 'logo';
+  | 'chevron-down';
 
 const PATHS: Record<IconName, JSX.Element> = {
   bold: (
@@ -244,12 +243,6 @@ const PATHS: Record<IconName, JSX.Element> = {
   ),
   check: <path d="m4 12 5 5L20 6" />,
   'chevron-down': <path d="m6 9 6 6 6-6" />,
-  logo: (
-    <>
-      <rect x="1" y="1" width="22" height="22" rx="5" fill="#0062e1" stroke="none" />
-      <path d="M9 8.5 6.5 12 9 15.5M15 8.5 17.5 12 15 15.5" stroke="#fff" stroke-width="1.7" />
-    </>
-  ),
 };
 
 interface IconProps {

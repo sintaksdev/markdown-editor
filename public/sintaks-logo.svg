@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="324" height="64" viewBox="0 0 324 64" role="img" aria-labelledby="title desc">
+  <title id="title">sintaks.dev</title>
+  <desc id="desc">sintaks.dev logo</desc>
+  <g transform="translate(4 4) scale(0.875)">
+    <rect width="64" height="64" rx="12" fill="#0052be"/>
+    <g fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M27 22 17 32 27 42"/>
+      <path d="M31 42 35 22"/>
+      <path d="M37 22 47 32 37 42"/>
+    </g>
+  </g>
+  <text x="72" y="45" fill="#14181f" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="40" font-weight="800" letter-spacing="-2" textLength="144" lengthAdjust="spacingAndGlyphs">Sintaks</text>
+  <text x="216" y="45" fill="#0052be" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="40" font-weight="800" letter-spacing="-2">.dev</text>
+</svg>
