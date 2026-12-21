@@ -6,7 +6,9 @@ const execFileAsync = promisify(execFile);
 
 const endpoint = process.env.S3_ENDPOINT ?? 'https://is3.cloudhost.id';
 const region = process.env.S3_REGION ?? 'ap-southeast-3';
-const profile = process.env.S3_PROFILE ?? 'markdown.ai.id';
+// CI supplies AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY and no profile; locally
+// the named profile is used instead.
+const profile = process.env.S3_PROFILE ?? (process.env.AWS_ACCESS_KEY_ID ? '' : 'markdown.ai.id');
 const bucket = process.env.S3_BUCKET ?? 'markdown.ai.id';
 const dryRun = process.env.DEPLOY_DRY_RUN === '1';
 const uploadTimeoutMs = Math.max(5_000, Number(process.env.S3_UPLOAD_TIMEOUT_MS ?? 60_000));
@@ -26,7 +28,13 @@ if (!existsSync('dist/sw.js')) {
   process.exit(1);
 }
 
-const baseArgs = ['--profile', profile, '--endpoint-url', endpoint, '--region', region];
+const baseArgs = [
+  ...(profile ? ['--profile', profile] : []),
+  '--endpoint-url',
+  endpoint,
+  '--region',
+  region,
+];
 
 const runSync = (args) => {
   console.log(`$ aws ${args.join(' ')}`);

@@ -165,6 +165,23 @@ bare domain — a static URL rewrite (Transform Rule) of `/` to `/index.html`. E
 passes through unchanged. The deploy also uploads the root document under the literal key `/`,
 the `www.sintaks.dev` convention, so a rewrite to `//` works too.
 
+
+### Continuous deployment
+
+Every push to `main` deploys automatically after the verify and end-to-end jobs pass
+(`.github/workflows/ci.yml`, `deploy` job). The workflow needs two repository secrets
+(**Settings → Secrets and variables → Actions**):
+
+| Secret | Value |
+| --- | --- |
+| `AWS_ACCESS_KEY_ID` | the is3/cloudhost access key |
+| `AWS_SECRET_ACCESS_KEY` | the is3/cloudhost secret key |
+
+The job runs in the `production` environment, so you can add required reviewers or
+restrictions under **Settings → Environments** if the repository grows maintainers.
+Pull requests never deploy. Local manual deploys with `pnpm deploy` keep working
+through the `markdown.ai.id` AWS profile.
+
 ## Documentation
 
 - `ROADMAP.md`: product vision, phases, risks.
