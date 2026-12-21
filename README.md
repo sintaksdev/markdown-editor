@@ -1,10 +1,23 @@
-# sintaks-dev-editor
+# sintaks.dev Markdown Editor
+
+[![CI](https://github.com/sintaksdev/markdown-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/sintaksdev/markdown-editor/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Live app](https://img.shields.io/badge/live-markdown.ai.id-0062e1)](https://markdown.ai.id)
 
 A lightweight, offline-first Markdown and HTML editor for cleaning up output from AI assistants.
-Part of [sintaks.dev](https://sintaks.dev), deployed as a static app at **markdown.ai.id**.
+Part of [sintaks.dev](https://sintaks.dev), deployed as a static app at **[markdown.ai.id](https://markdown.ai.id)**.
 
 Everything runs in the browser. Documents live in IndexedDB, nothing is uploaded, and there is no
 backend, account, or telemetry.
+
+![The editor in split view, light theme](docs/images/screenshot-light.png)
+
+<details>
+<summary>Dark theme</summary>
+
+![The editor in split view, dark theme](docs/images/screenshot-dark.png)
+
+</details>
 
 Start with the editable `welcome.md` guide, or reopen the current guide from **Files → Open
 welcome guide**. **Source** edits markup, **Visual** edits formatted text, and **Preview** shows
@@ -158,6 +171,17 @@ the `www.sintaks.dev` convention, so a rewrite to `//` works too.
 - `IMPLEMENTATION_PLAN.md`: engineering breakdown, structure, quality gates.
 - `DESIGN.md`: shared sintaks.dev design tokens (blue/white/black) and design laws.
 
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup,
+the verification checks CI enforces, and the project constraints (250 kB initial bundle,
+offline-first, no backend). Please use the issue templates for
+[bug reports](https://github.com/sintaksdev/markdown-editor/issues/new?template=bug_report.yml)
+and [feature requests](https://github.com/sintaksdev/markdown-editor/issues/new?template=feature_request.yml).
+
+Security issues should be reported privately, see [SECURITY.md](SECURITY.md).
+Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## License
 
-MIT. See `LICENSE`.
+[MIT](LICENSE). Copyright sintaks.dev contributors.

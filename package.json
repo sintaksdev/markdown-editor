@@ -1,15 +1,15 @@
 {
-  "name": "sintaks-dev-editor",
+  "name": "markdown-editor",
   "version": "0.1.0",
   "private": false,
   "license": "MIT",
   "type": "module",
-  "description": "Lightweight, offline-first Markdown and HTML editor for AI-generated output, served at editor.sintaks.dev",
+  "description": "Lightweight, offline-first Markdown and HTML editor for cleaning up output from AI assistants. Runs fully in the browser at markdown.ai.id",
   "repository": {
     "type": "git",
-    "url": "git+ssh://git@github.com/rendies/sintaks-dev-editor.git"
+    "url": "git+https://github.com/sintaksdev/markdown-editor.git"
   },
-  "homepage": "https://editor.sintaks.dev",
+  "homepage": "https://markdown.ai.id",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -75,5 +75,24 @@
     "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.2"
   },
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.28.0",
+  "bugs": "https://github.com/sintaksdev/markdown-editor/issues",
+  "keywords": [
+    "markdown",
+    "editor",
+    "html",
+    "offline-first",
+    "pwa",
+    "ai-output",
+    "wysiwyg",
+    "local-first",
+    "codemirror",
+    "tiptap",
+    "mermaid",
+    "katex"
+  ],
+  "author": "sintaks.dev",
+  "engines": {
+    "node": ">=20"
+  }
 }

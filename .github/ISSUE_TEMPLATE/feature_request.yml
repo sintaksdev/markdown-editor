@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest an improvement or a new capability
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the workflow that is awkward or impossible today
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should the editor do?
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        Keep in mind the project constraints before proposing: the initial bundle
+        stays under 250 kB gzipped, everything works offline after install, and
+        there is no backend or account system.

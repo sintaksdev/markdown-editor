@@ -1,0 +1,50 @@
+name: Bug report
+description: Something renders wrong, fails to load, or loses content
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Sample content matters more than descriptions
+        for parser and rendering issues, so please include a minimal reproducing
+        document whenever possible.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample content
+      description: A minimal Markdown or HTML snippet that reproduces the problem (paste inside a code fence)
+      render: markdown
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: e.g. Chrome 131, Safari 18.2, Firefox 133
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where does it happen?
+      options:
+        - Source pane
+        - Visual pane
+        - Split view
+        - Preview
+        - Export or copy
+        - Offline or PWA install
+        - Not sure
+    validations:
+      required: true
+  - type: checkboxes
+    id: console
+    attributes:
+      label: Diagnostics
+      options:
+        - label: I checked the browser console for errors and included them above if present
