@@ -3,22 +3,161 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Sintaks.dev Markdown Editor</title>
+    <title>Sintaks.dev Markdown Editor — offline-first Markdown &amp; HTML cleanup for AI output</title>
     <meta
       name="description"
-      content="A lightweight, offline-first Markdown and HTML editor for cleaning up output from AI assistants."
+      content="Free, open-source, offline-first Markdown and HTML editor for cleaning up AI-generated output. Live preview with Mermaid and KaTeX, WYSIWYG editing, one-click export. Runs entirely in your browser — no account, no upload, no telemetry."
     />
     <meta name="theme-color" content="#0062e1" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="author" content="sintaks.dev" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="canonical" href="https://markdown.ai.id/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sintaks.dev Markdown Editor" />
+    <meta property="og:url" content="https://markdown.ai.id/" />
+    <meta property="og:title" content="Sintaks.dev Markdown Editor — clean up AI-generated Markdown &amp; HTML" />
+    <meta
+      property="og:description"
+      content="Offline-first editor with live preview, Mermaid diagrams, KaTeX math, and one-click export. Free and open source. No account, no upload, no telemetry."
+    />
+    <meta property="og:image" content="https://markdown.ai.id/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Sintaks.dev Markdown Editor — offline-first Markdown and HTML cleanup for AI output" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sintaks.dev Markdown Editor — clean up AI-generated Markdown &amp; HTML" />
+    <meta
+      name="twitter:description"
+      content="Offline-first editor with live preview, Mermaid diagrams, KaTeX math, and one-click export. Free and open source. No account, no upload, no telemetry."
+    />
+    <meta name="twitter:image" content="https://markdown.ai.id/og-image.png" />
+    <meta name="twitter:image:alt" content="Sintaks.dev Markdown Editor — offline-first Markdown and HTML cleanup for AI output" />
+
+    <!-- Structured data for search engines and AI answer engines -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Sintaks.dev Markdown Editor",
+      "alternateName": "markdown.ai.id",
+      "url": "https://markdown.ai.id/",
+      "description": "A lightweight, offline-first Markdown and HTML editor for cleaning up output from AI assistants. Runs entirely in the browser: documents stay in IndexedDB on the device, nothing is uploaded, no account or telemetry.",
+      "applicationCategory": "DeveloperApplication",
+      "applicationSubCategory": "Text Editor",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires JavaScript",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "license": "https://github.com/sintaksdev/markdown-editor/blob/main/LICENSE",
+      "sourceOrganization": {
+        "@type": "Organization",
+        "name": "sintaks.dev",
+        "url": "https://www.sintaks.dev"
+      },
+      "codeRepository": "https://github.com/sintaksdev/markdown-editor",
+      "featureList": [
+        "Markdown and HTML source editing with syntax highlighting",
+        "WYSIWYG visual editing for Markdown and HTML",
+        "Split view editing source and visual side by side",
+        "Live preview with Mermaid diagrams and KaTeX math",
+        "AI output cleanup: strip chat preambles, unwrap whole-response code fences, normalize headings",
+        "Copy as Markdown, rich HTML, or plain text",
+        "Export as Markdown file, standalone HTML, or print to PDF",
+        "Offline-first PWA, installable on desktop and mobile",
+        "Local-first storage in IndexedDB, no upload, no telemetry",
+        "Light and dark themes"
+      ],
+      "screenshot": "https://markdown.ai.id/og-image.png"
+    }
+    </script>
+    <style>
+      /* Static shell content shown while the bundle loads; replaced on mount. */
+      .shell-splash {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 4rem 1.5rem;
+        font-family: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        line-height: 1.6;
+        color: #14181f;
+      }
+      .shell-splash h1 { font-size: 1.9rem; letter-spacing: -0.01em; }
+      .shell-splash h2 { font-size: 1.2rem; margin-top: 2rem; }
+      .shell-splash .lede { font-size: 1.1rem; margin-top: 0.75rem; }
+      .shell-splash p { margin-top: 0.5rem; }
+      .shell-splash ul { margin-top: 0.5rem; padding-left: 1.4rem; }
+      .shell-splash a { color: #0062e1; }
+      .shell-splash .loading-note { margin-top: 2.5rem; color: #5b6472; font-size: 0.95rem; }
+      @media (prefers-color-scheme: dark) {
+        .shell-splash { color: #e8edf5; }
+        .shell-splash a { color: #6ea8ff; }
+        .shell-splash .loading-note { color: #9aa5b5; }
+      }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme='light']) body { background: #0f1319; }
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <!--
+        Static shell content. It is visible while the app loads (and to
+        crawlers and answer engines that do not execute JavaScript) and is
+        replaced by the editor as soon as it mounts. Keep it accurate and in
+        sync with the real product; it is genuine user-visible content, not
+        hidden text.
+      -->
+      <main class="shell-splash">
+        <h1>Sintaks.dev Markdown Editor</h1>
+        <p class="lede">
+          A lightweight, offline-first Markdown and HTML editor for cleaning up output from AI
+          assistants. Everything runs in your browser: documents are stored locally on your
+          device, nothing is uploaded, and there is no account, no backend, and no telemetry.
+          The editor is free and open source.
+        </p>
+
+        <h2>What it does</h2>
+        <ul>
+          <li>Edit Markdown or HTML in a source editor with syntax highlighting, or in a visual WYSIWYG editor, or both side by side in split view.</li>
+          <li>Preview rendered Markdown with syntax-highlighted code blocks, Mermaid diagrams, and KaTeX math.</li>
+          <li>Clean up chatbot output in one click: strip preambles and closers, unwrap whole-response code fences, normalize headings and list indentation.</li>
+          <li>Copy as Markdown, rich HTML for Notion, Google Docs or Gmail, or plain text. Export as a Markdown file, a standalone HTML document, or print to PDF.</li>
+          <li>Paste or drop images, video, and audio; media is embedded in the document so files stay self-contained.</li>
+        </ul>
+
+        <h2>Privacy and offline use</h2>
+        <p>
+          The editor is an installable PWA that works fully offline after the first visit.
+          Documents never leave the device: they are saved automatically in the browser's
+          IndexedDB storage with local snapshots. There is no server-side processing of
+          document content.
+        </p>
+
+        <h2>Open source</h2>
+        <p>
+          The source code is available under the MIT license at
+          <a href="https://github.com/sintaksdev/markdown-editor"github.com/sintaksdev/markdown-editor</a
+          >. Built by <a href="https://www.sintaks.dev">sintaks.dev</a>.
+        </p>
+
+        <p class="loading-note">Loading the editor…</p>
+      </main>
+    </div>
     <noscript>
-      <p>Sintaks.dev Markdown Editor needs JavaScript enabled. It runs entirely in your browser.</p>
+      <p>
+        Sintaks.dev Markdown Editor is a free, offline-first Markdown and HTML editor that runs
+        entirely in your browser. It needs JavaScript enabled to run. No document content is ever
+        uploaded: everything is stored locally on your device.
+      </p>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

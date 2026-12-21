@@ -30,4 +30,9 @@ const applyStoredTheme = (): void => {
 applyStoredTheme();
 
 const host = document.getElementById('app');
-if (host) render(<App />, host);
+if (host) {
+  // The shell HTML inside #app is crawlable static content shown while the
+  // bundle loads; render() alone does not remove it, so clear it first.
+  host.replaceChildren();
+  render(<App />, host);
+}
