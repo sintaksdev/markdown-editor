@@ -259,13 +259,30 @@ test('hides the Markdown helper for HTML documents', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Syntax help', exact: true })).toHaveCount(0);
 });
 
-test('shows the official mark with editor stacked under the wordmark', async ({ page }) => {
+test('shows the generated logo lockup with editor under the wordmark', async ({ page }) => {
   await page.goto('/');
-  const brand = page.getByRole('img', { name: 'Sintaks.dev Editor' });
+  const brand = page.getByRole('img', { name: 'Sintaks.dev Editor' }).first();
   await expect(brand).toBeVisible();
-  await expect(brand.locator('.toolbar__wordmark')).toHaveText('Sintaks.dev');
-  await expect(brand.locator('.toolbar__product')).toHaveText('editor');
-  await expect(brand.locator('svg.logo-mark')).toHaveCount(1);
+  const lockup = page.locator('.logo--full svg');
+  await expect(lockup).toHaveCount(1);
+  await expect(lockup.locator('text')).toHaveText(['Sintaks', '.dev', 'editor']);
+  await expect(lockup).toHaveAttribute('viewBox', '0 0 324 80');
+  const wordmark = await lockup
+    .locator('text', { hasText: 'Sintaks' })
+    .evaluate((node) => (node as SVGGraphicsElement).getBBox().width);
+  expect(wordmark).toBeGreaterThan(140);
+  expect(wordmark).toBeLessThan(150);
+});
+
+test('serves the sintaks.dev favicon and links it from the document', async ({ page, request }) => {
+  await page.goto('/');
+  const icon = page.locator('link[rel="icon"]');
+  await expect(icon).toHaveAttribute('href', '/favicon.svg');
+  const response = await request.get('/favicon.svg');
+  expect(response.ok()).toBe(true);
+  const body = await response.text();
+  expect(body).toContain('#0052be');
+  expect(body).toContain('rx="14"');
 });
 
 test('uses Plus Jakarta Sans by default and keeps monospace as an option', async ({ page }) => {

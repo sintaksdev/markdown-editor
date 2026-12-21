@@ -14,8 +14,9 @@ This repository owns the standalone Markdown and HTML editor for `sintaks.dev`, 
 - Use the approved brand anchors: blue `#0062e1`, white, and near-black `#14181f`. Tokens live in
   `src/styles/tokens.css`; no raw hex in components.
 - The logo is the exception: it keeps the official `sintaks-logo.svg` geometry and its `#0052be`
-  anchors through `--logo-*` tokens. Do not redraw it, and regenerate install icons with
-  `pnpm icons` if the geometry changes.
+  anchors through `--logo-*` tokens. Do not redraw it; change `scripts/generate-logo.mjs` and run
+  `pnpm logo`. Install icons and the favicon come from the site assets: `pnpm icons` regenerates the
+  PNGs, and `public/favicon.svg` is copied from sintaks.dev unchanged.
 
 ## Architecture rules
 

@@ -33,6 +33,7 @@ pnpm test           # vitest unit tests
 pnpm test:e2e       # playwright (desktop + phone viewports)
 pnpm check:bundle   # fails if initial JS exceeds 250 kB gzipped
 pnpm icons          # regenerate PWA PNG icons from scripts/generate-icons.mjs
+pnpm logo           # regenerate the logo lockup and mark assets
 pnpm deploy         # build and upload dist/ to S3-compatible storage
 ```
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 80">
+  <g transform="translate(4 4) scale(0.875)">
+    <rect width="64" height="64" rx="12" fill="var(--logo-mark)"/>
+    <g fill="none" stroke="var(--logo-ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M27 22 17 32 27 42"/>
+      <path d="M31 42 35 22"/>
+      <path d="M37 22 47 32 37 42"/>
+    </g>
+  </g>
+  <g font-family="'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, Arial, sans-serif" font-size="40" font-weight="800" letter-spacing="-2">
+    <text x="72" y="45" fill="currentColor" textLength="144" lengthAdjust="spacingAndGlyphs">Sintaks</text>
+    <text x="216" y="45" fill="var(--logo-accent)">.dev</text>
+  </g>
+  <text x="72" y="71" font-family="'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, Arial, sans-serif" font-size="22" font-weight="600" letter-spacing="2.6" fill="var(--muted-content)">editor</text>
+</svg>

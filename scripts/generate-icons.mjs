@@ -13,8 +13,9 @@ mkdirSync(OUT, { recursive: true });
 
 const BRAND = [0x00, 0x52, 0xbe];
 
-// Official mark geometry: a 64 unit square inset by 4 and scaled by 0.875.
-const MARK = { inset: 4, scale: 0.875, stroke: 5, radius: 12 };
+// Same geometry as https://www.sintaks.dev/favicon.svg: a full 64 unit square
+// with a 14 unit radius, and the mark drawn at its native coordinates.
+const MARK = { inset: 0, scale: 1, stroke: 5, radius: 14 };
 const STROKES = [
   [
     [27, 22],
