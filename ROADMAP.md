@@ -16,10 +16,29 @@ deliberate deviations recorded in `README.md`:
   evaluated in Phase 0 and rejected (bundle size and content rewriting). It sits behind
   `src/editors/htmlAdapter.ts`.
 
-Mermaid diagrams and media handling (images, video, audio; paste, drop, and preview) are also
-shipped ahead of their Phase 5 slot. Remaining open items: exact brand logo assets beyond the
-generated PWA icons, the S3/CDN account details for `editor.sintaks.dev`, KaTeX, cloud drives, and
-AI gateway actions.
+Mermaid diagrams, media handling (images, video, audio), and the theme toggle are also shipped ahead
+of their phase slots. Everything still open is listed under **Remaining work** below.
+
+## Remaining work
+
+Shipped ahead of their phase slots: Mermaid diagrams, media handling (images, video, audio; paste,
+drop, preview), and the one-click light/dark toggle.
+
+Still open:
+
+1. **Copy modes**: copy as Markdown, rich HTML, or plain text (`writeClipboardRich` already exists in
+   `src/lib/fileIO.ts`, it needs UI).
+2. **Code block language tag editing** in the preview.
+3. **Source-mode formatting shortcuts** (Cmd/Ctrl+B, I, K) in CodeMirror.
+4. **Settings**: Vim/Emacs keymap and preview width/style.
+5. **Mobile polish**: `visualViewport` handling for the sticky format bar and a large-file check.
+6. **Accessibility audit**: WCAG AA contrast and screen-reader pass.
+7. **Lighthouse audit** (Performance >= 90, PWA pass) in CI or manually against the deployed URL.
+8. **Deployment**: GitHub remote, S3 bucket + CDN/proxy, HTTPS at `editor.sintaks.dev`, and the manual
+   device matrix (Chrome, Safari/iOS, Firefox, Android).
+9. **i18n**: locale dictionaries and a switcher (the `t()` scaffold is English-only).
+10. **Phase 5**: KaTeX, script-enabled preview toggle, cloud drive connectors, Git/WebDAV sync,
+    browser extension/bookmarklet, custom cleanup rules, and the sintaks.dev AI Gateway action.
 
 ## Vision
 
@@ -88,63 +107,68 @@ All candidates below are MIT/permissive, so forking, rebranding and self-hosting
 ## Milestones
 
 ### Phase 0: Foundations (about 1 week)
-- [ ] Repo setup: Vite + Preact + TypeScript, ESLint/Prettier, CI (lint, test, build)
-- [ ] MIT LICENSE file, README with contribution and deployment notes
-- [ ] Spike: Tiptap ↔ Markdown round-trip (tables, fenced code, task lists) and measure its bundle size
-- [ ] Spike: HTML WYSIWYG candidates (HugeRTE vs SunEditor) — output cleanliness, mobile behavior, full-document handling
-- [ ] Decide base editors from the evaluation table above
-- [ ] Define the data model: `Document { id, name, type, content, updatedAt }`
-- [ ] Basic app shell and layout (toolbar, editor pane, preview pane)
+- [x] Repo setup: Vite + Preact + TypeScript, ESLint/Prettier, CI (lint, test, build)
+- [x] MIT LICENSE file, README with contribution and deployment notes
+- [x] Spike: Tiptap ↔ Markdown round-trip (tables, fenced code, task lists) and measure its bundle size
+- [x] Spike: HTML WYSIWYG candidates (HugeRTE vs SunEditor) — output cleanliness, mobile behavior, full-document handling
+- [x] Decide base editors from the evaluation table above
+- [x] Define the data model: `Document { id, name, type, content, updatedAt }`
+- [x] Basic app shell and layout (toolbar, editor pane, preview pane)
 
 **Exit criteria**: the app builds and deploys to static hosting and shows an empty editor.
 
 ### Phase 1: MVP editor (about 3 weeks)
-- [ ] CodeMirror 6 source mode with Markdown and HTML syntax highlighting
-- [ ] **WYSIWYG mode (Tiptap)**: rich-text Markdown editing with a formatting toolbar, switching between source ↔ WYSIWYG without losing content
-- [ ] **HTML WYSIWYG**: visual editing of HTML body content (base editor chosen in Phase 0), full-document structure preserved
-- [ ] **Default layout**: desktop = side-by-side source + WYSIWYG with two-way live sync; mobile = source mode with a mode switcher; remembered per device
-- [ ] Live preview with sanitized Markdown rendering (GFM: tables, task lists, strikethrough, fenced code)
-- [ ] HTML preview in a sandboxed `<iframe sandbox>` (no scripts by default)
-- [ ] Open (file picker), new, and paste-from-clipboard actions
-- [ ] Download as `.md` or `.html` (plain downloads for now)
-- [ ] Autosave to IndexedDB, with the last document restored on reload
-- [ ] Light and dark themes following the system setting
-- [ ] Responsive layout verified on desktop and mobile browsers from day one
+- [x] CodeMirror 6 source mode with Markdown and HTML syntax highlighting
+- [x] **WYSIWYG mode (Tiptap)**: rich-text Markdown editing with a formatting toolbar, switching between source ↔ WYSIWYG without losing content
+- [x] **HTML WYSIWYG**: visual editing of HTML body content (base editor chosen in Phase 0), full-document structure preserved
+- [x] **Default layout**: desktop = side-by-side source + WYSIWYG with two-way live sync; mobile = source mode with a mode switcher; remembered per device
+- [x] Live preview with sanitized Markdown rendering (GFM: tables, task lists, strikethrough, fenced code)
+- [x] HTML preview in a sandboxed `<iframe sandbox>` (no scripts by default)
+- [x] Open (file picker), new, and paste-from-clipboard actions
+- [x] Download as `.md` or `.html` (plain downloads for now)
+- [x] Autosave to IndexedDB, with the last document restored on reload
+- [x] Light and dark themes following the system setting
+- [x] Responsive layout verified on desktop and mobile browsers from day one
 
 **Exit criteria**: paste AI output, edit it in either source or WYSIWYG mode, preview it, download it, and recover it after a refresh — on both desktop and phone.
 
 ### Phase 2: PWA and offline (about 1 week)
-- [ ] Web app manifest and icons (maskable)
-- [ ] Service worker with precaching, so the app loads fully offline
-- [ ] Install prompt and an update-available toast
-- [ ] File handler and `share_target` registration, so `.md` files open in the app and text can be shared into it
+- [x] Web app manifest and icons (maskable)
+- [x] Service worker with precaching, so the app loads fully offline
+- [x] Install prompt and an update-available toast
+- [x] File handler and `share_target` registration, so `.md` files open in the app and text can be shared into it
 - [ ] Lighthouse PWA and performance audit (target 90+)
-- [ ] Deploy script: build → sync `dist/` to S3-compatible storage (correct content types and cache headers), verify HTTPS at editor.sintaks.dev
+- [x] Deploy script: build → sync `dist/` to S3-compatible storage (correct content types and cache headers)
+- [ ] Verify HTTPS at editor.sintaks.dev (bucket, CDN/proxy, and DNS still to be provisioned)
 
 **Exit criteria**: installable on desktop and Android, works in airplane mode, and passes the Lighthouse PWA checks.
 
 ### Phase 3: AI-output workflow features (about 2 to 3 weeks)
-- [ ] **Cleanup tools**: normalize heading levels, fix list indentation, strip stray "Sure, here's..." preambles, and unwrap a whole-document code fence
+- [x] **Cleanup tools**: normalize heading levels, fix list indentation, strip stray "Sure, here's..." preambles, and unwrap a whole-document code fence
 - [ ] **Copy modes**: copy as Markdown, rich HTML, or plain text
-- [ ] **Code block helpers**: language tag editing, per-block copy button, and syntax highlighting in the preview
-- [ ] **Diff view**: compare against the original pasted version and revert hunks
-- [ ] **Formatting toolbar and shortcuts**: bold, italic, link, list, table insert
-- [ ] **Find and replace** with regex support
-- [ ] **Outline panel** built from headings
-- [ ] **Convert between formats**: Markdown to HTML, and a basic HTML to Markdown conversion
-- [ ] Word, character and estimated token counts
-- [ ] File System Access API for open and save in place (Chromium), with the download/upload fallback kept for other browsers
+- [x] **Code block helpers**: per-block copy button and syntax highlighting in the preview
+- [ ] Code block language tag editing
+- [x] **Diff view**: compare against the original pasted version and revert hunks
+- [x] **Formatting toolbar**: bold, italic, link, list, table insert (rich text)
+- [ ] Source-mode formatting shortcuts (Cmd/Ctrl+B, I, K)
+- [x] **Find and replace** with regex support
+- [x] **Outline panel** built from headings
+- [x] **Convert between formats**: Markdown to HTML, and a basic HTML to Markdown conversion
+- [x] Word, character and estimated token counts
+- [x] File System Access API for open and save in place (Chromium), with the download/upload fallback kept for other browsers
 
 **Exit criteria**: a typical messy AI response can be cleaned up in under 30 seconds.
 
 ### Phase 4: Multi-document and polish (about 2 weeks)
-- [ ] Tabs or a document list with search
-- [ ] Version history (local snapshots, with restore)
-- [ ] Settings: font, font size, wrap, line numbers, vim/emacs keymap (optional), preview style
-- [ ] Mobile UX pass: touch toolbar, virtual keyboard handling, and large file performance
-- [ ] Accessibility pass: keyboard-only use, screen readers, contrast
-- [ ] Export to PDF (via print stylesheet) and a standalone HTML export with embedded styles
-- [ ] Basic i18n scaffolding
+- [x] Tabs or a document list with search
+- [x] Version history (local snapshots, with restore)
+- [x] Settings: font, font size, wrap, line numbers, theme
+- [ ] Settings: vim/emacs keymap (optional), preview width/style
+- [x] Mobile UX pass: touch toolbar and responsive layout
+- [ ] Mobile UX: virtual keyboard handling (`visualViewport`) and large-file performance check
+- [ ] Accessibility audit: labels and focus trapping are in place; WCAG AA contrast and screen-reader pass pending
+- [x] Export to PDF (via print stylesheet) and a standalone HTML export with embedded styles
+- [x] Basic i18n scaffolding (English only; no locale switcher yet)
 
 **Exit criteria**: comfortable daily use on both desktop and phone.
 
