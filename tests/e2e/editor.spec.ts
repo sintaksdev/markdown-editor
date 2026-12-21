@@ -47,14 +47,77 @@ test('edits markdown, renders preview and survives a reload', async ({ page }) =
   await expect(page.locator('.cm-content')).toContainText('const answer = 42;');
 });
 
-test('downloads the active document', async ({ page }) => {
+test('downloads a copy from the Export menu', async ({ page }) => {
   await page.goto('/');
   await replaceSource(page, '# Download me\n');
 
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: /download/i }).click();
+  await page.getByRole('button', { name: 'Export file', exact: true }).click();
+  await page.getByRole('button', { name: 'Download copy (.md)' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.md$/);
+});
+
+test('offers format choices in the Export menu and closes on Escape', async ({ page }) => {
+  await page.goto('/');
+  const trigger = page.getByRole('button', { name: 'Export file', exact: true });
+  await trigger.click();
+  const menu = page.getByRole('group', { name: 'Export options' });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('button')).toHaveText([
+    'Download copy (.md)',
+    'Standalone HTML with styles',
+    'Print / Save as PDF',
+  ]);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await expect(page.getByRole('button', { name: 'Standalone HTML with styles' })).toBeVisible();
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: 'Treat source as HTML' }).click();
+  await trigger.click();
+  await expect(page.getByRole('button', { name: 'Download copy (.html)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Standalone HTML with styles' })).toHaveCount(0);
+});
+
+test('keeps the source and visual toolbars on the same line in split view', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'split view is desktop only');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Split', exact: true }).click();
+  const sourceHead = page.locator('.pane').first().locator('.pane__head');
+  const visualHead = page.locator('.pane').nth(1).locator('.pane__head');
+  const sourceBar = page.getByRole('group', { name: 'Markdown formatting' });
+  const visualBar = page.getByRole('group', { name: 'Text formatting' });
+  const [a, b, c, d] = await Promise.all(
+    [sourceHead, visualHead, sourceBar, visualBar].map(async (locator) =>
+      locator.evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        return { top: Math.round(rect.top), height: Math.round(rect.height) };
+      }),
+    ),
+  );
+  expect(a).toEqual(b);
+  expect(c).toEqual(d);
+});
+
+test('formats the selection from the source toolbar', async ({ page }) => {
+  await page.goto('/');
+  const source = page.locator('.cm-content');
+  await source.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText('hello');
+  await page.keyboard.press('ControlOrMeta+a');
+  await page
+    .getByRole('group', { name: 'Markdown formatting' })
+    .getByRole('button', { name: 'Bold' })
+    .click();
+  await expect(source).toContainText('**hello**');
 });
 
 test('cleans AI output from the Edit section', async ({ page }) => {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentType } from 'preact';
 import Toolbar from './components/Toolbar';
+import SourceBar from './components/SourceBar';
 import Workbench from './components/Workbench';
 import EditorTooltip from './components/EditorTooltip';
 import StatusBar from './components/StatusBar';
@@ -591,6 +592,8 @@ export default function App() {
         onOpen={() => void handleOpen()}
         onPaste={() => void handlePaste()}
         onDownload={handleDownload}
+        onExportHtml={() => void handleExportHtml()}
+        onPrint={handlePrint}
         onToggleTheme={cycleTheme}
       />
       <Workbench
@@ -607,6 +610,7 @@ export default function App() {
           void (doc.type === 'html' ? handleConvertToMarkdown() : handleConvertToHtml())
         }
         onCopy={(mode) => void handleCopy(mode)}
+        onDownload={handleDownload}
         onExportHtml={() => void handleExportHtml()}
         onPrint={handlePrint}
         onSaveInPlace={() => void handleSaveInPlace()}
@@ -621,29 +625,14 @@ export default function App() {
                 <span id="source-pane-label">
                   {doc.type === 'markdown' ? 'Markdown source' : 'HTML source'}
                 </span>
-                <div class="pane__head-spacer" />
-                <button
-                  type="button"
-                  class="btn btn--ghost btn--sm"
-                  data-tooltip="Search or replace text in the source editor"
-                  onClick={() => sourceController.current?.openSearch()}
-                >
-                  <Icon name="search" size={14} />
-                  Find &amp; replace
-                </button>
-                {doc.type === 'markdown' ? (
-                  <button
-                    type="button"
-                    class="btn btn--ghost btn--sm"
-                    aria-label="Syntax help"
-                    data-tooltip="Look up Markdown syntax or insert a snippet"
-                    onClick={() => setPanel('help')}
-                  >
-                    <Icon name="help" size={14} />
-                    Syntax help
-                  </button>
-                ) : null}
               </div>
+              <SourceBar
+                markdown={doc.type === 'markdown'}
+                onCommand={(command) => sourceController.current?.runCommand?.(command)}
+                onFind={() => sourceController.current?.openSearch()}
+                onHelp={() => setPanel('help')}
+              />
+
               <div class="pane__body pane__body--flush">
                 <SourceEditor
                   docId={`${doc.id}-${doc.type}`}

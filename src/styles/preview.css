@@ -236,7 +236,7 @@
 }
 
 .code-block[data-mermaid-error] .code-block__head span::after {
-  content: ' · diagram could not render';
+  content: ' · ' attr(data-mermaid-error);
 }
 
 .preview--full .preview-prose {

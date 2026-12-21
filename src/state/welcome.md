@@ -6,7 +6,7 @@ Open, edit, and share Markdown or HTML. This is a real, editable document: try t
 
 1. **Open** a local file or **Paste** clipboard text into a new document. To edit this page instead, paste directly into **Source**.
 2. Choose **Edit → Clean AI output** for a chat response. Review the suggested changes before applying them.
-3. **Preview** the result, then **Download** the file. Open **Export** for clipboard formats, standalone HTML, and **Print / Save as PDF**.
+3. **Preview** the result, then choose **Export → Download copy** to save the file. The same menu has standalone HTML and **Print / Save as PDF**; clipboard formats live in the **Export** panel.
 
 ## Pick a view
 

@@ -20,6 +20,7 @@ interface WorkbenchProps {
   onTypeChange: (type: DocType) => void;
   onConvert: () => void;
   onCopy: (format: 'markdown' | 'rich' | 'plain') => void;
+  onDownload: () => void;
   onExportHtml: () => void;
   onPrint: () => void;
   onSaveInPlace: () => void;
@@ -233,6 +234,12 @@ export default function Workbench(props: WorkbenchProps) {
                 <Action icon="copy" label="Copy as rich HTML" run={() => props.onCopy('rich')} />
                 <Action icon="copy" label="Copy as plain text" run={() => props.onCopy('plain')} />
                 <h3 class="activity__label">Output</h3>
+                <Action
+                  icon="download"
+                  label="Download copy"
+                  run={props.onDownload}
+                  hint="Save this document to your device as it is"
+                />
                 {props.doc.type === 'markdown' ? (
                   <Action icon="export" label="Export standalone HTML" run={props.onExportHtml} />
                 ) : null}

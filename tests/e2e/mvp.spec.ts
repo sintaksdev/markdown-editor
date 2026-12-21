@@ -13,7 +13,10 @@ test('copies the document as Markdown, rich HTML and plain text', async ({ page 
   await page.goto('/');
   await replaceSource(page, '# Copy me\n\nSome **bold** text.');
 
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Editor sections' })
+    .getByRole('button', { name: 'Export' })
+    .click();
   await page.getByRole('button', { name: 'Copy as Markdown' }).click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
@@ -25,7 +28,9 @@ test('copies the document as Markdown, rich HTML and plain text', async ({ page 
     .toContain('Some bold text.');
 
   await page.getByRole('button', { name: 'Copy as rich HTML' }).click();
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Some bold text.');
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('Some bold text.');
 });
 
 test('retags a code block from the preview language badge', async ({ page }) => {

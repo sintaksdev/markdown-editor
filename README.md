@@ -9,7 +9,7 @@ backend, account, or telemetry.
 Start with the editable `welcome.md` guide, or reopen the current guide from **Files → Open
 welcome guide**. **Source** edits markup, **Visual** edits formatted text, and **Preview** shows
 the rendered result. The activity rail separates **Files**, **Edit**, **Export**, and **Settings**.
-On narrow screens it becomes a row above the editor. **Download** still saves a file in one step.
+On narrow screens it becomes a row above the editor. **Export** saves a copy or another format.
 
 ## Principles
 
@@ -56,7 +56,7 @@ pnpm deploy         # build and upload dist/ to S3-compatible storage
 | Tools | Diff against the original paste with per-hunk revert, outline, format conversion both ways, preview width, word/char/token counts |
 | Markdown help | Searchable syntax reference with one-click insert at the cursor (Edit, or **Syntax help** in the source pane) |
 | PWA | Manifest, maskable icons, Workbox precache, update toast, file handler and share target |
-| Export | Download `.md`/`.html`, standalone HTML with embedded styles, print/PDF stylesheet |
+| Export | Toolbar **Export file** menu for a plain download copy, standalone HTML with embedded styles, and print/PDF; clipboard formats in the Export panel |
 
 ## Architecture
 

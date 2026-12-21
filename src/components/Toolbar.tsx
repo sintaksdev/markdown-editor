@@ -14,6 +14,8 @@ interface ToolbarProps {
   onOpen: () => void;
   onPaste: () => void;
   onDownload: () => void;
+  onExportHtml: () => void;
+  onPrint: () => void;
   onToggleTheme: () => void;
 }
 
@@ -31,7 +33,25 @@ const MODES: { id: ViewMode; label: string; icon: IconName; description: string 
 
 export default function Toolbar(props: ToolbarProps) {
   const [draftName, setDraftName] = useState(props.doc.name);
+  const [exportOpen, setExportOpen] = useState(false);
   const cancelRename = useRef(false);
+  const exportWrap = useRef<HTMLDivElement>(null);
+  const exportTrigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!exportOpen) return;
+    const outside = (event: PointerEvent) => {
+      if (!exportWrap.current?.contains(event.target as Node)) setExportOpen(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [exportOpen]);
+
+  const exportAction = (action: () => void) => {
+    setExportOpen(false);
+    exportTrigger.current?.focus();
+    action();
+  };
 
   useEffect(() => {
     setDraftName(props.doc.name);
@@ -118,14 +138,59 @@ export default function Toolbar(props: ToolbarProps) {
           >
             <Icon name="paste" /> Paste
           </button>
-          <button
-            type="button"
-            class="btn btn--primary"
-            data-tooltip={`Download a ${extension} copy to this device`}
-            onClick={props.onDownload}
+          <div
+            class="menu-wrap"
+            ref={exportWrap}
+            onBlur={(event) => {
+              if (
+                event.relatedTarget instanceof Node &&
+                !event.currentTarget.contains(event.relatedTarget)
+              ) {
+                setExportOpen(false);
+              }
+            }}
+            onKeyDown={(event) => {
+              if (exportOpen && event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                setExportOpen(false);
+                exportTrigger.current?.focus();
+              }
+            }}
           >
-            <Icon name="download" /> Download
-          </button>
+            <button
+              type="button"
+              class="btn btn--primary"
+              ref={exportTrigger}
+              aria-expanded={exportOpen}
+              aria-controls={exportOpen ? 'export-options' : undefined}
+              data-tooltip="Save a copy or export this document in another format"
+              onClick={() => setExportOpen((open) => !open)}
+            >
+              <Icon name="export" /> Export file <Icon name="chevron-down" />
+            </button>
+            {exportOpen ? (
+              <div
+                class="menu export-menu"
+                id="export-options"
+                role="group"
+                aria-label="Export options"
+              >
+                <div class="menu__label">Save to device</div>
+                <button type="button" onClick={() => exportAction(props.onDownload)}>
+                  Download copy ({extension})
+                </button>
+                {props.doc.type === 'markdown' ? (
+                  <button type="button" onClick={() => exportAction(props.onExportHtml)}>
+                    Standalone HTML with styles
+                  </button>
+                ) : null}
+                <button type="button" onClick={() => exportAction(props.onPrint)}>
+                  Print / Save as PDF
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
         <div class="toolbar__modes">
           <div class="segmented" role="group" aria-label="View mode">

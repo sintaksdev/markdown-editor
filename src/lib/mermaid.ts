@@ -7,7 +7,9 @@ type MermaidTheme = 'default' | 'dark' | 'neutral';
 let loader: Promise<MermaidApi> | null = null;
 let appliedTheme: MermaidTheme | null = null;
 let counter = 0;
-let generation = 0;
+// One render pass per preview root; overlapping passes queue instead of
+// cancelling each other, which used to leave a block with no diagram.
+const passes = new WeakMap<HTMLElement, Promise<boolean>>();
 
 const themeFromDocument = (): MermaidTheme => {
   const theme = document.documentElement.dataset.theme;
@@ -26,19 +28,30 @@ const loadMermaid = async (): Promise<MermaidApi> => {
       securityLevel: 'strict',
       suppressErrorRendering: true,
       theme,
-      fontFamily: "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif",
+      fontFamily:
+        "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif",
     });
     appliedTheme = theme;
   }
   return mermaid;
 };
 
+const MERMAID_LANGUAGE = 'mermaid';
+
+const mermaidBlocks = (root: HTMLElement): HTMLElement[] =>
+  Array.from(root.querySelectorAll<HTMLElement>('.code-block code[class*="language-"]')).filter(
+    (code) => {
+      const language = Array.from(code.classList).find((name) => name.startsWith('language-'));
+      return language?.slice('language-'.length).toLowerCase() === MERMAID_LANGUAGE;
+    },
+  );
+
 const resetDiagrams = (root: HTMLElement): void => {
   root.querySelectorAll('.mermaid-diagram').forEach((element) => element.remove());
   root.querySelectorAll<HTMLElement>('.code-block[data-mermaid-error]').forEach((element) => {
     element.removeAttribute('data-mermaid-error');
   });
-  root.querySelectorAll<HTMLElement>('.code-block code.language-mermaid').forEach((code) => {
+  mermaidBlocks(root).forEach((code) => {
     code.removeAttribute('hidden');
   });
 };
@@ -47,20 +60,33 @@ const resetDiagrams = (root: HTMLElement): void => {
  * Renders every ```mermaid block in the preview into inline SVG. The fenced
  * source stays in the DOM (hidden) so the Copy button and round-trip still work.
  */
-export const renderMermaidBlocks = async (root: HTMLElement): Promise<boolean> => {
-  const blocks = Array.from(
-    root.querySelectorAll<HTMLElement>('.code-block code.language-mermaid'),
-  );
+export const renderMermaidBlocks = (root: HTMLElement): Promise<boolean> => {
+  const queued = (passes.get(root) ?? Promise.resolve(false))
+    .catch(() => false)
+    .then(() => renderPass(root));
+  passes.set(root, queued);
+  return queued;
+};
+
+const renderPass = async (root: HTMLElement): Promise<boolean> => {
+  const blocks = mermaidBlocks(root);
   if (blocks.length === 0) return false;
 
-  // Overlapping calls (debounced preview updates) must not insert twice.
-  const currentGeneration = ++generation;
   resetDiagrams(root);
 
   let mermaid: MermaidApi;
   try {
     mermaid = await loadMermaid();
   } catch {
+    // The renderer is a large lazy chunk; offline first use cannot fetch it.
+    blocks.forEach((code) => {
+      code
+        .closest('.code-block')
+        ?.setAttribute(
+          'data-mermaid-error',
+          'Diagram renderer unavailable offline. Reconnect once to cache it.',
+        );
+    });
     return false;
   }
 
@@ -74,7 +100,6 @@ export const renderMermaidBlocks = async (root: HTMLElement): Promise<boolean> =
 
     try {
       const { svg } = await mermaid.render(`sintaks-mermaid-${Date.now()}-${counter++}`, source);
-      if (currentGeneration !== generation) return true;
 
       let stale = pre.nextElementSibling;
       while (stale?.classList.contains('mermaid-diagram')) {
@@ -89,7 +114,8 @@ export const renderMermaidBlocks = async (root: HTMLElement): Promise<boolean> =
       pre.setAttribute('hidden', '');
       pre.after(diagram);
     } catch (error) {
-      const message = error instanceof Error ? error.message.split('\n')[0] : 'Could not render diagram';
+      const message =
+        error instanceof Error ? error.message.split('\n')[0] : 'Could not render diagram';
       wrapper.setAttribute('data-mermaid-error', message ?? 'Could not render diagram');
     }
   }

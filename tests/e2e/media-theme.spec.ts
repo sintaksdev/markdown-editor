@@ -9,7 +9,10 @@ const replaceSource = async (page: Page, value: string) => {
 
 test('renders a mermaid diagram in the preview and keeps the source', async ({ page }) => {
   await page.goto('/');
-  await replaceSource(page, '```mermaid\ngraph TD;\n  A[Start] --> B{Works};\n  B --> C[Done];\n```\n');
+  await replaceSource(
+    page,
+    '```mermaid\ngraph TD;\n  A[Start] --> B{Works};\n  B --> C[Done];\n```\n',
+  );
 
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
   await expect(page.locator('.mermaid-diagram svg').first()).toBeVisible({ timeout: 45_000 });
@@ -59,4 +62,15 @@ test('switches between light and dark themes', async ({ page }) => {
 
   await toggle.click();
   await expect(root).toHaveAttribute('data-theme', 'light');
+});
+
+test('renders a diagram when the fence language is capitalized', async ({ page }) => {
+  await page.goto('/');
+  const source = page.locator('.cm-content');
+  await source.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText('```Mermaid\nflowchart LR\n  A --> B\n```\n');
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(page.locator('.mermaid-diagram svg').first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.code-block[data-mermaid-error]')).toHaveCount(0);
 });

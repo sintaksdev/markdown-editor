@@ -29,7 +29,12 @@ import {
   indentOnInput,
   syntaxHighlighting,
 } from '@codemirror/language';
-import { highlightSelectionMatches, openSearchPanel, search, searchKeymap } from '@codemirror/search';
+import {
+  highlightSelectionMatches,
+  openSearchPanel,
+  search,
+  searchKeymap,
+} from '@codemirror/search';
 import type { DocType, EditorPreferences } from '../lib/types';
 import type { EditorController } from './controller';
 
@@ -189,7 +194,13 @@ export default function SourceEditor({
       syntaxHighlighting(sourceHighlightStyle, { fallback: true }),
       wrapCompartment.current.of(preferences.wordWrap ? EditorView.lineWrapping : []),
       languageCompartment.current.of(languageExtension(type)),
-      keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...formattingKeymap, indentWithTab]),
+      keymap.of([
+        ...defaultKeymap,
+        ...historyKeymap,
+        ...searchKeymap,
+        ...formattingKeymap,
+        indentWithTab,
+      ]),
       vimCompartment.current.of([]),
       scrollerFocusable,
       EditorView.contentAttributes.of({
@@ -242,12 +253,20 @@ export default function SourceEditor({
       },
       insertText: (text) => {
         const { from, to } = view.state.selection.main;
-        view.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length } });
+        view.dispatch({
+          changes: { from, to, insert: text },
+          selection: { anchor: from + text.length },
+        });
         view.focus();
       },
       runCommand: (command) => {
         if (command === 'undo') undo(view);
-        if (command === 'redo') redo(view);
+        else if (command === 'redo') redo(view);
+        else if (command === 'bold') wrapSelection(view, '**');
+        else if (command === 'italic') wrapSelection(view, '*');
+        else if (command === 'strike') wrapSelection(view, '~~');
+        else if (command === 'code') wrapSelection(view, '`');
+        else if (command === 'link') insertLink(view);
         view.focus();
       },
     };
@@ -293,9 +312,7 @@ export default function SourceEditor({
 
   useEffect(() => {
     viewRef.current?.dispatch({
-      effects: gutterCompartment.current.reconfigure(
-        preferences.lineNumbers ? lineNumbers() : [],
-      ),
+      effects: gutterCompartment.current.reconfigure(preferences.lineNumbers ? lineNumbers() : []),
     });
   }, [preferences.lineNumbers]);
 

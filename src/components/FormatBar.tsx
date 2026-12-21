@@ -41,21 +41,21 @@ const GROUP_BLOCKS: ButtonSpec[] = [
 const GROUP_MISC: ButtonSpec[] = [
   { command: 'image', label: 'Insert image or media', icon: 'image' },
   { command: 'link', label: 'Add or edit link', icon: 'link' },
+];
+
+const GROUP_HISTORY: ButtonSpec[] = [
   { command: 'undo', label: 'Undo', icon: 'undo' },
   { command: 'redo', label: 'Redo', icon: 'redo' },
 ];
 
-export default function FormatBar({
-  isActive,
-  onCommand,
-  html = false,
-}: FormatBarProps) {
+export default function FormatBar({ isActive, onCommand, html = false }: FormatBarProps) {
   const renderButton = (spec: ButtonSpec) => {
     if (html && (spec.command === 'task' || spec.command === 'code')) return null;
     const label = html && spec.command === 'image' ? 'Insert image by URL' : spec.label;
-    const active = spec.command === 'h1' || spec.command === 'h2' || spec.command === 'h3'
-      ? isActive('heading', spec.command)
-      : isActive(spec.command);
+    const active =
+      spec.command === 'h1' || spec.command === 'h2' || spec.command === 'h3'
+        ? isActive('heading', spec.command)
+        : isActive(spec.command);
 
     return (
       <button
@@ -64,12 +64,20 @@ export default function FormatBar({
         class="btn btn--ghost"
         data-tooltip={label}
         aria-label={label}
-        aria-pressed={['table', 'image', 'rule', 'undo', 'redo'].includes(spec.command) ||
-          (html && spec.command === 'link') ? undefined : active}
+        aria-pressed={
+          ['table', 'image', 'rule', 'undo', 'redo'].includes(spec.command) ||
+          (html && spec.command === 'link')
+            ? undefined
+            : active
+        }
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onCommand(spec.command, spec.value)}
       >
-        {spec.text ? <span style={{ fontSize: '11px', fontWeight: 700 }}>{spec.text}</span> : spec.icon ? <Icon name={spec.icon} /> : null}
+        {spec.text ? (
+          <span style={{ fontSize: '11px', fontWeight: 700 }}>{spec.text}</span>
+        ) : spec.icon ? (
+          <Icon name={spec.icon} />
+        ) : null}
       </button>
     );
   };
@@ -83,6 +91,8 @@ export default function FormatBar({
       {GROUP_BLOCKS.map(renderButton)}
       <span class="formatbar__sep" />
       {GROUP_MISC.map(renderButton)}
+      <span class="formatbar__sep" />
+      {GROUP_HISTORY.map(renderButton)}
     </div>
   );
 }
