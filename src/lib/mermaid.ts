@@ -7,6 +7,7 @@ type MermaidTheme = 'default' | 'dark' | 'neutral';
 let loader: Promise<MermaidApi> | null = null;
 let appliedTheme: MermaidTheme | null = null;
 let counter = 0;
+let generation = 0;
 
 const themeFromDocument = (): MermaidTheme => {
   const theme = document.documentElement.dataset.theme;
@@ -52,6 +53,8 @@ export const renderMermaidBlocks = async (root: HTMLElement): Promise<boolean> =
   );
   if (blocks.length === 0) return false;
 
+  // Overlapping calls (debounced preview updates) must not insert twice.
+  const currentGeneration = ++generation;
   resetDiagrams(root);
 
   let mermaid: MermaidApi;
@@ -71,6 +74,15 @@ export const renderMermaidBlocks = async (root: HTMLElement): Promise<boolean> =
 
     try {
       const { svg } = await mermaid.render(`sintaks-mermaid-${Date.now()}-${counter++}`, source);
+      if (currentGeneration !== generation) return true;
+
+      let stale = pre.nextElementSibling;
+      while (stale?.classList.contains('mermaid-diagram')) {
+        const element = stale;
+        stale = stale.nextElementSibling;
+        element.remove();
+      }
+
       const diagram = document.createElement('div');
       diagram.className = 'mermaid-diagram';
       diagram.innerHTML = svg;

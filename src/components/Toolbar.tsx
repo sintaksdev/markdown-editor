@@ -15,6 +15,7 @@ interface ToolbarProps {
   onOpen: () => void;
   onPaste: () => void;
   onInsertMedia: () => void;
+  onCopy: (mode: 'markdown' | 'rich' | 'plain') => void;
   onDownload: () => void;
   onExportHtml: () => void;
   onPrint: () => void;
@@ -202,6 +203,15 @@ export default function Toolbar(props: ToolbarProps) {
               </button>
               <button type="button" onClick={() => menuAction(props.onDownload)}>
                 Download {props.doc.type === 'markdown' ? '.md' : '.html'}
+              </button>
+              <button type="button" onClick={() => menuAction(() => props.onCopy('markdown'))}>
+                Copy as Markdown
+              </button>
+              <button type="button" onClick={() => menuAction(() => props.onCopy('rich'))}>
+                Copy as rich HTML
+              </button>
+              <button type="button" onClick={() => menuAction(() => props.onCopy('plain'))}>
+                Copy as plain text
               </button>
               <button type="button" onClick={() => menuAction(props.onExportHtml)}>
                 Export standalone HTML

@@ -10,9 +10,10 @@ import CleanupModal from './components/CleanupModal';
 import DiffPanel from './components/DiffPanel';
 import OutlineModal from './components/OutlineModal';
 import HistoryModal from './components/HistoryModal';
-import SourceEditor from './editors/SourceEditor';
+import SourceEditor, { type ContentOrigin } from './editors/SourceEditor';
 import type { EditorController } from './editors/controller';
 import { useLazyComponent } from './lib/useLazyComponent';
+import { setFenceLanguage } from './lib/fences';
 import Icon from './components/Icon';
 import { detectType } from './lib/detectType';
 import {
@@ -67,6 +68,7 @@ type Panel = 'docs' | 'settings' | 'cleanup' | 'diff' | 'outline' | 'history' | 
 interface RichEditorProps {
   docId: string;
   value: string;
+  origin: ContentOrigin;
   preferences: EditorPreferences;
   onChange: (value: string) => void;
   controller: { current: EditorController | null };
@@ -101,12 +103,12 @@ export default function App() {
   const [fileHandle, setFileHandle] = useState<FileSystemFileHandle | null>(null);
   const [sourceBackup, setSourceBackup] = useState<string | null>(null);
   const [allowRemoteMedia, setAllowRemoteMedia] = useState(false);
+  const contentOrigin = useRef<ContentOrigin>('external');
 
   const sourceController = useRef<EditorController | null>(null);
   const richController = useRef<EditorController | null>(null);
   const sourcePane = useRef<HTMLDivElement>(null);
   const richPane = useRef<HTMLDivElement>(null);
-  const pushTimer = useRef<number | undefined>(undefined);
   const persistedOnce = useRef(false);
 
   const pwa = usePwa();
@@ -124,6 +126,8 @@ export default function App() {
     type: DocType;
     content: string;
     allowRemoteMedia?: boolean;
+    previewWidth?: EditorPreferences['previewWidth'];
+    onLanguageChange?: (index: number, language: string) => void;
   }>(loadPreviewPane, showPreview);
 
   const notify = (message: string, options?: Omit<ToastState, 'id' | 'message'>) => {
@@ -169,6 +173,23 @@ export default function App() {
     const timer = setTimeout(() => setToast(null), 5000);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  // Follow the visual viewport so the layout shrinks with the mobile keyboard
+  // instead of hiding the status bar and toolbar behind it.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const update = () => {
+      document.documentElement.style.setProperty('--app-height', `${Math.round(viewport.height)}px`);
+    };
+    update();
+    viewport.addEventListener('resize', update);
+    viewport.addEventListener('scroll', update);
+    return () => {
+      viewport.removeEventListener('resize', update);
+      viewport.removeEventListener('scroll', update);
+    };
+  }, []);
 
   useEffect(() => {
     const onHide = () => void flushPending();
@@ -279,7 +300,7 @@ export default function App() {
       richController.current.insertMedia?.(embed);
       return;
     }
-    updateContent(`${current.content.trimEnd()}\n\n${mediaSnippet(embed, current.type)}\n`);
+    applyExternalContent(`${current.content.trimEnd()}\n\n${mediaSnippet(embed, current.type)}\n`);
   };
 
   const embedMediaFiles = async (files: File[]) => {
@@ -324,6 +345,16 @@ export default function App() {
     loadDocument(await readDroppedFile(file));
   };
 
+  const handleCopy = async (mode: 'markdown' | 'rich' | 'plain') => {
+    const current = activeDocument.value;
+    if (!current) return;
+    const { copyDocumentAs } = await import('./lib/clipboard');
+    const ok = await copyDocumentAs(current, mode);
+    notify(ok ? `Copied as ${mode === 'rich' ? 'rich HTML' : mode}` : 'Clipboard access was denied', {
+      tone: ok ? 'info' : 'error',
+    });
+  };
+
   const handleDownload = () => {
     if (!doc) return;
     downloadText(doc.name, doc.content, doc.type);
@@ -355,7 +386,7 @@ export default function App() {
     const markdown = await htmlToMarkdown(doc.content);
     void snapshotCurrent('pre-cleanup');
     setDocumentType('markdown');
-    updateContent(markdown);
+    applyExternalContent(markdown);
     setRichEditor(null);
     notify('Converted HTML to Markdown');
   };
@@ -371,7 +402,7 @@ export default function App() {
     const baseName = doc.name.replace(/\.(md|markdown)$/i, '');
     void snapshotCurrent('pre-cleanup');
     setDocumentType('html');
-    updateContent(markdownToStandaloneHtml(doc.content, baseName, `${tokens}\n${previewCss}`));
+    applyExternalContent(markdownToStandaloneHtml(doc.content, baseName, `${tokens}\n${previewCss}`));
     setRichEditor(null);
     notify('Converted Markdown to HTML');
   };
@@ -406,7 +437,7 @@ export default function App() {
 
   const handleCleanupApply = (next: string) => {
     void snapshotCurrent('pre-cleanup');
-    updateContent(next);
+    applyExternalContent(next);
     notify('Cleaned AI output applied');
   };
 
@@ -430,18 +461,20 @@ export default function App() {
   };
 
   const handleSourceChange = (value: string) => {
+    contentOrigin.current = 'source';
     updateContent(value);
-    window.clearTimeout(pushTimer.current);
-    pushTimer.current = window.setTimeout(() => {
-      if (richPane.current?.contains(document.activeElement)) return;
-      richController.current?.setValue(value);
-    }, 200);
   };
 
   const handleRichChange = (value: string) => {
+    contentOrigin.current = 'rich';
     updateContent(value);
     if (sourcePane.current?.contains(document.activeElement)) return;
     sourceController.current?.setValue(value);
+  };
+
+  const applyExternalContent = (value: string) => {
+    contentOrigin.current = 'external';
+    updateContent(value);
   };
 
   const shortcutHandlers = useRef({ save: handleSaveInPlace, open: handleOpen });
@@ -518,6 +551,7 @@ export default function App() {
         onOpen={() => void handleOpen()}
         onPaste={() => void handlePaste()}
         onInsertMedia={() => void handleInsertMedia()}
+        onCopy={(mode) => void handleCopy(mode)}
         onDownload={handleDownload}
         onExportHtml={() => void handleExportHtml()}
         onPrint={handlePrint}
@@ -568,6 +602,7 @@ export default function App() {
                 docId={`${doc.id}-${doc.type}`}
                 type={doc.type}
                 value={doc.content}
+                origin={contentOrigin.current}
                 preferences={prefs}
                 onChange={handleSourceChange}
                 controller={sourceController}
@@ -602,6 +637,7 @@ export default function App() {
                   key={`${doc.id}-${doc.type}`}
                   docId={`${doc.id}-${doc.type}`}
                   value={doc.content}
+                  origin={contentOrigin.current}
                   preferences={prefs}
                   onChange={handleRichChange}
                   controller={richController}
@@ -641,6 +677,10 @@ export default function App() {
                   type={doc.type}
                   content={doc.content}
                   allowRemoteMedia={allowRemoteMedia}
+                  previewWidth={prefs.previewWidth}
+                  onLanguageChange={(index, language) => {
+                    applyExternalContent(setFenceLanguage(doc.content, index, language));
+                  }}
                 />
               ) : (
                 <p class="pane__loading">Loading preview…</p>
@@ -694,7 +734,7 @@ export default function App() {
           original={doc.originalContent}
           current={doc.content}
           onRevert={(next) => {
-            updateContent(next);
+            applyExternalContent(next);
             notify('Document updated from diff');
           }}
           onClose={() => setPanel(null)}
@@ -714,6 +754,7 @@ export default function App() {
         <HistoryModal
           snapshots={snapshots.value}
           onRestore={(snapshot: Snapshot) => {
+            contentOrigin.current = 'external';
             restoreSnapshot(snapshot);
             notify('Snapshot restored');
           }}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseHtmlDocument, reassembleHtmlDocument, type HtmlDocumentParts } from '../lib/htmlDocument';
 import type { EditorPreferences } from '../lib/types';
 import type { EditorController } from './controller';
+import type { ContentOrigin } from './SourceEditor';
 import type { HtmlCommand } from './htmlAdapter';
 import { createContentEditableAdapter } from './contentEditableAdapter';
 import FormatBar from '../components/FormatBar';
@@ -9,12 +10,20 @@ import FormatBar from '../components/FormatBar';
 interface Props {
   docId: string;
   value: string;
+  origin: ContentOrigin;
   preferences: EditorPreferences;
   onChange: (html: string) => void;
   controller: { current: EditorController | null };
 }
 
-export default function HtmlWysiwyg({ docId, value, preferences, onChange, controller }: Props) {
+export default function HtmlWysiwyg({
+  docId,
+  value,
+  origin,
+  preferences,
+  onChange,
+  controller,
+}: Props) {
   const host = useRef<HTMLDivElement>(null);
   const adapter = useRef(createContentEditableAdapter());
   const partsRef = useRef<HtmlDocumentParts>(parseHtmlDocument(value));
@@ -74,14 +83,18 @@ export default function HtmlWysiwyg({ docId, value, preferences, onChange, contr
   }, [docId]);
 
   useEffect(() => {
-    const parts = parseHtmlDocument(value);
-    partsRef.current = parts;
-    setIsFullDocument(parts.isFullDocument);
-    const focused = host.current && document.activeElement === host.current;
-    if (!focused && adapter.current.getHtml() !== parts.bodyHtml) {
-      adapter.current.setHtml(parts.bodyHtml);
-    }
-  }, [value]);
+    if (origin === 'rich') return;
+    const timer = setTimeout(() => {
+      const parts = parseHtmlDocument(value);
+      partsRef.current = parts;
+      setIsFullDocument(parts.isFullDocument);
+      const focused = host.current && document.activeElement === host.current;
+      if (!focused && adapter.current.getHtml() !== parts.bodyHtml) {
+        adapter.current.setHtml(parts.bodyHtml);
+      }
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [value, origin]);
 
   const runCommand = (command: string, commandValue?: string) => {
     adapter.current.exec(command as HtmlCommand, commandValue);

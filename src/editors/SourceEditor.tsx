@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { EditorState, Compartment, type Extension } from '@codemirror/state';
 import {
   EditorView,
+  ViewPlugin,
   keymap,
   lineNumbers,
   highlightActiveLine,
@@ -31,14 +32,28 @@ import { highlightSelectionMatches, openSearchPanel, search, searchKeymap } from
 import type { DocType, EditorPreferences } from '../lib/types';
 import type { EditorController } from './controller';
 
+export type ContentOrigin = 'source' | 'rich' | 'external';
+
 interface Props {
   docId: string;
   type: DocType;
   value: string;
+  origin: ContentOrigin;
   preferences: EditorPreferences;
   onChange: (value: string) => void;
   controller: { current: EditorController | null };
 }
+
+// The scroller is a scrollable region; make it reachable by keyboard so
+// assistive tech and axe can treat it as an interactive scroll container.
+const scrollerFocusable = ViewPlugin.fromClass(
+  class {
+    constructor(view: EditorView) {
+      view.scrollDOM.setAttribute('tabindex', '0');
+      view.scrollDOM.setAttribute('aria-label', 'Editor scroll area');
+    }
+  },
+);
 
 const theme = EditorView.theme({
   '&': {
@@ -75,10 +90,55 @@ const selectionTheme = EditorView.theme({
   '.cm-content': { fontSize: 'var(--editor-font-size)' },
 });
 
+const wrapSelection = (view: EditorView, before: string, after = before): boolean => {
+  const { from, to } = view.state.selection.main;
+  const doc = view.state.doc.toString();
+  const selected = doc.slice(from, to);
+
+  if (
+    from >= before.length &&
+    doc.slice(from - before.length, from) === before &&
+    doc.slice(to, to + after.length) === after
+  ) {
+    view.dispatch({
+      changes: { from: from - before.length, to: to + after.length, insert: selected },
+      selection: { anchor: from - before.length, head: from - before.length + selected.length },
+    });
+    return true;
+  }
+
+  view.dispatch({
+    changes: { from, to, insert: `${before}${selected}${after}` },
+    selection: selected
+      ? { anchor: from, head: from + before.length + selected.length + after.length }
+      : { anchor: from + before.length },
+  });
+  return true;
+};
+
+const insertLink = (view: EditorView): boolean => {
+  const { from, to } = view.state.selection.main;
+  const selected = view.state.doc.sliceString(from, to) || 'text';
+  const insert = `[${selected}](url)`;
+  view.dispatch({
+    changes: { from, to, insert },
+    selection: { anchor: from + selected.length + 3, head: from + selected.length + 6 },
+  });
+  return true;
+};
+
+const formattingKeymap = [
+  { key: 'Mod-b', run: (view: EditorView) => wrapSelection(view, '**') },
+  { key: 'Mod-i', run: (view: EditorView) => wrapSelection(view, '*') },
+  { key: 'Mod-Shift-x', run: (view: EditorView) => wrapSelection(view, '~~') },
+  { key: 'Mod-k', run: insertLink },
+];
+
 export default function SourceEditor({
   docId,
   type,
   value,
+  origin,
   preferences,
   onChange,
   controller,
@@ -89,6 +149,7 @@ export default function SourceEditor({
   const languageCompartment = useRef(new Compartment());
   const wrapCompartment = useRef(new Compartment());
   const gutterCompartment = useRef(new Compartment());
+  const vimCompartment = useRef(new Compartment());
   const typeRef = useRef(type);
 
   onChangeRef.current = onChange;
@@ -115,11 +176,22 @@ export default function SourceEditor({
       syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
       wrapCompartment.current.of(preferences.wordWrap ? EditorView.lineWrapping : []),
       languageCompartment.current.of(languageExtension(type)),
-      keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
+      keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...formattingKeymap, indentWithTab]),
+      vimCompartment.current.of([]),
+      scrollerFocusable,
+      EditorView.contentAttributes.of({
+        'aria-label': type === 'markdown' ? 'Markdown source editor' : 'HTML source editor',
+        'aria-multiline': 'true',
+      }),
       theme,
       selectionTheme,
       EditorView.updateListener.of((update) => {
-        if (update.docChanged) onChangeRef.current(update.state.doc.toString());
+        if (update.docChanged) {
+          // Emit outside the transaction: re-rendering the shell synchronously
+          // from a keymap-dispatched transaction re-enters CodeMirror and hangs.
+          const next = update.state.doc.toString();
+          queueMicrotask(() => onChangeRef.current(next));
+        }
       }),
     ];
 
@@ -179,13 +251,16 @@ export default function SourceEditor({
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
+    // Never echo our own emission back into the editor: that is what causes
+    // source <-> rich feedback loops and cursor resets.
+    if (origin === 'source') return;
     if (view.state.doc.toString() === value) return;
     const scroll = view.scrollDOM.scrollTop;
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: value },
     });
     view.scrollDOM.scrollTop = scroll;
-  }, [value]);
+  }, [value, origin]);
 
   useEffect(() => {
     if (typeRef.current === type) return;
@@ -210,6 +285,23 @@ export default function SourceEditor({
       ),
     });
   }, [preferences.lineNumbers]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    if (!preferences.vimKeymap) {
+      view.dispatch({ effects: vimCompartment.current.reconfigure([]) });
+      return;
+    }
+    let cancelled = false;
+    void import('@replit/codemirror-vim').then(({ vim }) => {
+      if (cancelled) return;
+      view.dispatch({ effects: vimCompartment.current.reconfigure(vim()) });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [preferences.vimKeymap]);
 
   return <div class="source-editor" ref={host} />;
 }

@@ -80,6 +80,34 @@ export default function SettingsModal({
       </label>
 
       <label class="field">
+        <span class="field__label">
+          Preview width
+          <span class="field__hint">Comfortable caps line length for reading.</span>
+        </span>
+        <select
+          value={preferences.previewWidth}
+          onChange={(event) =>
+            onChange('previewWidth', (event.target as HTMLSelectElement).value as 'comfortable' | 'full')
+          }
+        >
+          <option value="comfortable">Comfortable</option>
+          <option value="full">Full width</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span class="field__label">
+          Vim keybindings
+          <span class="field__hint">Loaded on demand for the source editor.</span>
+        </span>
+        <input
+          type="checkbox"
+          checked={preferences.vimKeymap}
+          onChange={(event) => onChange('vimKeymap', (event.target as HTMLInputElement).checked)}
+        />
+      </label>
+
+      <label class="field">
         <span class="field__label">Wrap long lines</span>
         <input
           type="checkbox"

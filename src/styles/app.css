@@ -41,7 +41,7 @@ textarea {
 .app {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: var(--app-height, 100dvh);
   background: var(--surface);
 }
 

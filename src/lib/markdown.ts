@@ -55,28 +55,33 @@ const SANITIZE_CONFIG = {
 
 const CODE_BLOCK = /<pre><code class="([^"]*)">([\s\S]*?)<\/code><\/pre>/g;
 
-const decorateCodeBlocks = (html: string): string =>
-  html.replace(CODE_BLOCK, (_match, className: string, code: string) => {
+const decorateCodeBlocks = (html: string): string => {
+  let index = 0;
+  return html.replace(CODE_BLOCK, (_match, className: string, code: string) => {
     const language = /language-([\w+#-]+)/.exec(className)?.[1] ?? '';
     const label = language || 'code';
+    const blockIndex = index;
+    index += 1;
     return [
       '<div class="code-block">',
       '<div class="code-block__head">',
-      `<span>${label}</span>`,
+      `<button type="button" class="code-block__lang" data-code-language="${blockIndex}" title="Edit code block language">${label}</button>`,
       '<button type="button" class="code-block__copy" data-code-copy>Copy</button>',
       '</div>',
       `<pre><code class="${className}">${code}</code></pre>`,
       '</div>',
     ].join('');
   });
+};
+
+/** Sanitized Markdown HTML without the preview-only code-block chrome. */
+export const renderMarkdownRaw = (content: string): string => {
+  const renderer = highlightedRenderer ?? plainRenderer;
+  return DOMPurify.sanitize(renderer.render(content), SANITIZE_CONFIG);
+};
 
 /** Renders Markdown to sanitized HTML, with code-block chrome added afterwards. */
-export const renderMarkdown = (content: string): string => {
-  const renderer = highlightedRenderer ?? plainRenderer;
-  const rendered = renderer.render(content);
-  const sanitized = DOMPurify.sanitize(rendered, SANITIZE_CONFIG);
-  return decorateCodeBlocks(sanitized);
-};
+export const renderMarkdown = (content: string): string => decorateCodeBlocks(renderMarkdownRaw(content));
 
 /** Markdown to standalone HTML with the preview stylesheet inlined. */
 export const markdownToStandaloneHtml = (

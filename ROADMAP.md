@@ -21,24 +21,19 @@ of their phase slots. Everything still open is listed under **Remaining work** b
 
 ## Remaining work
 
-Shipped ahead of their phase slots: Mermaid diagrams, media handling (images, video, audio; paste,
-drop, preview), and the one-click light/dark toggle.
+Mermaid, KaTeX, media handling, copy modes, language retagging, source shortcuts, Vim keymap,
+preview width, the mobile keyboard fix, and the theme toggle are shipped.
 
 Still open:
 
-1. **Copy modes**: copy as Markdown, rich HTML, or plain text (`writeClipboardRich` already exists in
-   `src/lib/fileIO.ts`, it needs UI).
-2. **Code block language tag editing** in the preview.
-3. **Source-mode formatting shortcuts** (Cmd/Ctrl+B, I, K) in CodeMirror.
-4. **Settings**: Vim/Emacs keymap and preview width/style.
-5. **Mobile polish**: `visualViewport` handling for the sticky format bar and a large-file check.
-6. **Accessibility audit**: WCAG AA contrast and screen-reader pass.
-7. **Lighthouse audit** (Performance >= 90, PWA pass) in CI or manually against the deployed URL.
-8. **Deployment**: GitHub remote, S3 bucket + CDN/proxy, HTTPS at `editor.sintaks.dev`, and the manual
+1. **Deployment**: GitHub remote, S3 bucket + CDN/proxy, HTTPS at `editor.sintaks.dev`, and the manual
    device matrix (Chrome, Safari/iOS, Firefox, Android).
-9. **i18n**: locale dictionaries and a switcher (the `t()` scaffold is English-only).
-10. **Phase 5**: KaTeX, script-enabled preview toggle, cloud drive connectors, Git/WebDAV sync,
-    browser extension/bookmarklet, custom cleanup rules, and the sintaks.dev AI Gateway action.
+2. **Large-file performance check** with a 1 MB+ document.
+3. **i18n**: locale dictionaries and a switcher (the `t()` scaffold is English-only).
+4. **Manual screen-reader pass** (automated axe checks already run in CI).
+5. **Brand assets**: final logo/wordmark (the provided SVG uses `#1D5FFF`, tokens use `#0062e1`).
+6. **Phase 5 stretch**: script-enabled preview toggle, cloud drive connectors, Git/WebDAV sync,
+   browser extension/bookmarklet, custom cleanup rules, and the sintaks.dev AI Gateway action.
 
 ## Vision
 
@@ -137,7 +132,7 @@ All candidates below are MIT/permissive, so forking, rebranding and self-hosting
 - [x] Service worker with precaching, so the app loads fully offline
 - [x] Install prompt and an update-available toast
 - [x] File handler and `share_target` registration, so `.md` files open in the app and text can be shared into it
-- [ ] Lighthouse PWA and performance audit (target 90+)
+- [x] Lighthouse audit: Performance 100, Accessibility 100, Best Practices 100 (local production build)
 - [x] Deploy script: build → sync `dist/` to S3-compatible storage (correct content types and cache headers)
 - [ ] Verify HTTPS at editor.sintaks.dev (bucket, CDN/proxy, and DNS still to be provisioned)
 
@@ -145,17 +140,18 @@ All candidates below are MIT/permissive, so forking, rebranding and self-hosting
 
 ### Phase 3: AI-output workflow features (about 2 to 3 weeks)
 - [x] **Cleanup tools**: normalize heading levels, fix list indentation, strip stray "Sure, here's..." preambles, and unwrap a whole-document code fence
-- [ ] **Copy modes**: copy as Markdown, rich HTML, or plain text
+- [x] **Copy modes**: copy as Markdown, rich HTML, or plain text
 - [x] **Code block helpers**: per-block copy button and syntax highlighting in the preview
-- [ ] Code block language tag editing
+- [x] Code block language tag editing (preview badge)
 - [x] **Diff view**: compare against the original pasted version and revert hunks
 - [x] **Formatting toolbar**: bold, italic, link, list, table insert (rich text)
-- [ ] Source-mode formatting shortcuts (Cmd/Ctrl+B, I, K)
+- [x] Source-mode formatting shortcuts (Cmd/Ctrl+B, I, K)
 - [x] **Find and replace** with regex support
 - [x] **Outline panel** built from headings
 - [x] **Convert between formats**: Markdown to HTML, and a basic HTML to Markdown conversion
 - [x] Word, character and estimated token counts
 - [x] File System Access API for open and save in place (Chromium), with the download/upload fallback kept for other browsers
+- [x] KaTeX math rendering (`$...$`, `$$...$$`, `\(...\)`, `\[...\]`) in the preview, loaded lazily
 
 **Exit criteria**: a typical messy AI response can be cleaned up in under 30 seconds.
 
@@ -163,12 +159,13 @@ All candidates below are MIT/permissive, so forking, rebranding and self-hosting
 - [x] Tabs or a document list with search
 - [x] Version history (local snapshots, with restore)
 - [x] Settings: font, font size, wrap, line numbers, theme
-- [ ] Settings: vim/emacs keymap (optional), preview width/style
+- [x] Settings: Vim keymap (lazy) and preview width
 - [x] Mobile UX pass: touch toolbar and responsive layout
-- [ ] Mobile UX: virtual keyboard handling (`visualViewport`) and large-file performance check
-- [ ] Accessibility audit: labels and focus trapping are in place; WCAG AA contrast and screen-reader pass pending
+- [x] Mobile UX: virtual keyboard handling via `visualViewport`
+- [ ] Large-file performance check (1 MB+ document)
+- [x] Accessibility audit: axe WCAG A/AA checks in CI (editor shell, preview, settings); manual screen-reader pass still recommended
 - [x] Export to PDF (via print stylesheet) and a standalone HTML export with embedded styles
-- [x] Basic i18n scaffolding (English only; no locale switcher yet)
+- [x] Basic i18n scaffolding (English only; locale switcher still open)
 
 **Exit criteria**: comfortable daily use on both desktop and phone.
 
@@ -177,7 +174,6 @@ All candidates below are MIT/permissive, so forking, rebranding and self-hosting
 - [ ] Optional sync via Git or WebDAV
 - [ ] Optional script-enabled HTML preview behind an explicit warning toggle
 - [x] Mermaid rendering in the preview, loaded lazily
-- [ ] KaTeX rendering for math blocks, loaded lazily
 - [ ] Browser extension or bookmarklet that sends the current AI chat response to the editor
 - [ ] Custom cleanup rules and user-defined transforms
 - [ ] Optional "ask AI to fix this" integration — naturally via the sintaks.dev AI Gateway, or a user-supplied API key

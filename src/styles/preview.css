@@ -238,3 +238,42 @@
 .code-block[data-mermaid-error] .code-block__head span::after {
   content: ' · diagram could not render';
 }
+
+.preview--full .preview-prose {
+  max-width: none;
+}
+
+.code-block__lang {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 2px;
+}
+
+.code-block__lang:hover,
+.code-block__lang:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+/* ---------- Math (KaTeX) ---------- */
+
+.preview-prose .katex {
+  font-size: 1.05em;
+}
+
+.preview-prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
+
+.preview-prose .katex-error {
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}

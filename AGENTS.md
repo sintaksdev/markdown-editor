@@ -18,6 +18,8 @@ This repository owns the standalone Markdown and HTML editor for `sintaks.dev`, 
 
 - One canonical string per document (`DocumentRecord.content` + `type`). Never persist editor
   JSON or DOM state as the source of truth.
+- Content updates carry an origin (`source` | `rich` | `external`); an editor must never re-apply
+  its own emission. Keep this invariant or source/rich sync loops return.
 - Keep Markdown rendering sanitized (DOMPurify) and HTML previews inside a sandboxed iframe with a
   strict CSP. Remote media stays opt-in; scripts are never enabled from the UI.
 - Mermaid and its layout engines must stay in lazy chunks and out of the install-time precache
@@ -40,7 +42,8 @@ pnpm check:bundle
 ```
 
 Run `pnpm test:e2e` for flows that touch editing, persistence, or downloads. Check keyboard access
-and both viewport sizes (390 px and 1280 px) for UI changes.
+and both viewport sizes (390 px and 1280 px) for UI changes. `tests/e2e/a11y.spec.ts` runs axe over
+the editor shell, preview, and settings dialog and fails on serious or critical WCAG A/AA issues.
 
 ## Content accuracy
 

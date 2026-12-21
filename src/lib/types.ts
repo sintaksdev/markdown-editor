@@ -31,6 +31,8 @@ export interface EditorPreferences {
   wordWrap: boolean;
   lineNumbers: boolean;
   fontFamily: 'sans' | 'mono';
+  previewWidth: 'comfortable' | 'full';
+  vimKeymap: boolean;
   lastDocumentId?: string;
 }
 
@@ -42,6 +44,8 @@ export const DEFAULT_PREFERENCES: EditorPreferences = {
   wordWrap: true,
   lineNumbers: true,
   fontFamily: 'sans',
+  previewWidth: 'comfortable',
+  vimKeymap: false,
 };
 
 export const createId = (): string =>

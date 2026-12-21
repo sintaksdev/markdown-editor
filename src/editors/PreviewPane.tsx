@@ -7,6 +7,8 @@ interface Props {
   type: DocType;
   content: string;
   allowRemoteMedia?: boolean;
+  previewWidth?: 'comfortable' | 'full';
+  onLanguageChange?: (index: number, language: string) => void;
 }
 
 const useDebouncedValue = <Value,>(value: Value, delay: number): Value => {
@@ -18,7 +20,13 @@ const useDebouncedValue = <Value,>(value: Value, delay: number): Value => {
   return debounced;
 };
 
-export default function PreviewPane({ type, content, allowRemoteMedia = false }: Props) {
+export default function PreviewPane({
+  type,
+  content,
+  allowRemoteMedia = false,
+  previewWidth = 'comfortable',
+  onLanguageChange,
+}: Props) {
   const [highlighterReady, setHighlighterReady] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const debouncedContent = useDebouncedValue(content, 140);
@@ -57,15 +65,27 @@ export default function PreviewPane({ type, content, allowRemoteMedia = false }:
       image.referrerPolicy = 'no-referrer';
     });
 
-    let cancelled = false;
-    void import('../lib/mermaid').then(({ renderMermaidBlocks }) => {
-      if (!cancelled) void renderMermaidBlocks(root);
+    // Horizontally scrollable code blocks need keyboard access too.
+    root.querySelectorAll<HTMLElement>('.preview-prose pre').forEach((pre) => {
+      pre.tabIndex = 0;
     });
+
+    let cancelled = false;
+    void (async () => {
+      const [{ renderMathIn }, { renderMermaidBlocks }] = await Promise.all([
+        import('../lib/math'),
+        import('../lib/mermaid'),
+      ]);
+      if (cancelled) return;
+      await renderMathIn(root, debouncedContent);
+      if (cancelled) return;
+      await renderMermaidBlocks(root);
+    })();
 
     return () => {
       cancelled = true;
     };
-  }, [type, html]);
+  }, [type, html, debouncedContent]);
 
   // Mermaid bakes its theme into the SVG, so re-render when the theme changes.
   useEffect(() => {
@@ -83,6 +103,16 @@ export default function PreviewPane({ type, content, allowRemoteMedia = false }:
 
   const handleClick = async (event: MouseEvent) => {
     const target = event.target as HTMLElement | null;
+
+    const languageButton = target?.closest<HTMLElement>('[data-code-language]');
+    if (languageButton) {
+      const index = Number(languageButton.dataset.codeLanguage ?? '-1');
+      const current = languageButton.textContent === 'code' ? '' : (languageButton.textContent ?? '');
+      const next = window.prompt('Code block language (empty for none)', current);
+      if (next !== null && index >= 0) onLanguageChange?.(index, next.trim());
+      return;
+    }
+
     const button = target?.closest('[data-code-copy]');
     if (!button) return;
     const block = button.closest('.code-block');
@@ -112,7 +142,11 @@ export default function PreviewPane({ type, content, allowRemoteMedia = false }:
   }
 
   return (
-    <div class="preview" ref={container} onClick={(event) => void handleClick(event)}>
+    <div
+      class={previewWidth === 'full' ? 'preview preview--full' : 'preview'}
+      ref={container}
+      onClick={(event) => void handleClick(event)}
+    >
       <div
         class="preview-prose"
         // Rendered Markdown is sanitized with DOMPurify before it reaches the DOM.

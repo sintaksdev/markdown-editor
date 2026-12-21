@@ -35,18 +35,20 @@ pnpm deploy         # build and upload dist/ to S3-compatible storage
 
 | Area | Shipped |
 | --- | --- |
-| Source editing | CodeMirror 6 with Markdown/HTML highlighting, find & replace, wrap and line-number settings |
+| Source editing | CodeMirror 6 with Markdown/HTML highlighting, find & replace, Cmd/Ctrl+B/I/K shortcuts, optional Vim keymap, wrap and line-number settings |
 | Markdown WYSIWYG | Tiptap 3 + GFM tables, task lists, links, code blocks, formatting toolbar |
 | HTML WYSIWYG | DOM-preserving contenteditable engine that edits `<body>` and keeps `<head>`, `<title>`, `<style>` and body attributes |
 | Layout | Desktop split (source + rich), single-pane source/rich/preview; mobile segmented switcher; per-device mode memory |
 | Preview | Sanitized Markdown (markdown-it + DOMPurify) with syntax highlighting and copy buttons; HTML in a sandboxed iframe with a strict CSP |
 | Diagrams | ` ```mermaid ` fences render to inline SVG, theme-aware, lazy-loaded; the fenced source stays copyable and invalid diagrams fall back to code |
+| Math | KaTeX for `$...$`, `$$...$$`, `\(...\)` and `\[...\]`, lazy-loaded; code blocks are never math-rendered |
+| Clipboard | Copy as Markdown, rich HTML (Notion/Docs/Gmail), or plain text; per-code-block copy |
 | Media | Images, video, and audio from paste, drag-drop, the insert picker, or data URLs; 5 MB embed cap; remote media is opt-in in the HTML preview |
 | Themes | Light, dark, and system, with a one-click toolbar toggle and no flash on load |
 | File I/O | Open, drag-and-drop, clipboard paste with type detection, download, File System Access save-in-place (Chromium) |
 | Persistence | IndexedDB autosave (300 ms debounce), last document restored, 20 local snapshots per document |
 | AI cleanup | Strip preambles/closers, unwrap whole-response fences, normalize headings, fix list indentation, extract HTML from prose |
-| Tools | Diff against the original paste with per-hunk revert, outline, format conversion (HTML → Markdown), word/char/token counts |
+| Tools | Diff against the original paste with per-hunk revert, outline, format conversion both ways, preview width, word/char/token counts |
 | PWA | Manifest, maskable icons, Workbox precache, update toast, file handler and share target |
 | Export | Download `.md`/`.html`, standalone HTML with embedded styles, print/PDF stylesheet |
 
@@ -78,8 +80,13 @@ src/
 
 The canonical state is a single string per document plus its type. Editors never store
 ProseMirror JSON or DOM state as the source of truth; each editor receives the canonical string
-and emits changes back. The source editor is authoritative while focused, and the rich pane is
-updated after a 200 ms debounce so typing never fights the serializer.
+and emits changes back.
+
+Every content update carries an origin (`source`, `rich`, or `external`). An editor never re-applies
+an update that it produced itself, which is what prevents source ↔ rich feedback loops and cursor
+resets; external pushes (cleanup, diff revert, snapshots, media inserts) are applied to both panes.
+Source emissions are delivered outside the CodeMirror transaction and rich updates are debounced
+(150 ms), so neither pane fights the other while typing.
 
 ## Editor decisions (Phase 0 spikes)
 
@@ -101,7 +108,10 @@ updated after a 200 ms debounce so typing never fights the serializer.
 - **Media**: images use a Markdown image node (so `![alt](src)` round-trips), video/audio use a
   small atom node that serializes back to raw HTML. Embeds are capped at 5 MB per file and stored as
   data URLs, so documents stay self-contained and offline-safe.
-- **Initial JS**: see `pnpm check:bundle` output; budget is enforced in CI.
+- **KaTeX**: the renderer and its fonts are lazy chunks (precached for offline math); documents
+  without math delimiters never fetch them. Malformed formulas degrade to literal text.
+- **Initial JS**: see `pnpm check:bundle` output; budget is enforced in CI. Latest local run:
+  **213 kB gzipped** initial, Lighthouse **Performance 100 / Accessibility 100 / Best Practices 100**.
 
 ## Security
 

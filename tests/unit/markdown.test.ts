@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown } from '../../src/lib/markdown';
+import { renderMarkdown, renderMarkdownRaw } from '../../src/lib/markdown';
+import { setFenceLanguage } from '../../src/lib/fences';
 import { markdownOutline } from '../../src/lib/outline';
 import { computeStats } from '../../src/lib/stats';
 import { computeLineDiff, diffHunks, revertHunk } from '../../src/lib/diff';
@@ -21,7 +22,20 @@ describe('renderMarkdown', () => {
     const html = renderMarkdown('```ts\nconst a = 1;\n```');
     expect(html).toContain('class="code-block"');
     expect(html).toContain('data-code-copy');
-    expect(html).toContain('<span>ts</span>');
+    expect(html).toContain('data-code-language="0"');
+    expect(html).toContain('>ts</button>');
+  });
+
+  it('numbers code blocks for language editing', () => {
+    const html = renderMarkdown('```ts\na\n```\n\n```py\nb\n```');
+    expect(html).toContain('data-code-language="0"');
+    expect(html).toContain('data-code-language="1"');
+  });
+
+  it('renders raw markdown html without code-block chrome', () => {
+    const html = renderMarkdownRaw('```ts\nconst a = 1;\n```');
+    expect(html).toContain('<pre><code');
+    expect(html).not.toContain('code-block');
   });
 
   it('escapes raw HTML inside code fences', () => {
@@ -73,6 +87,37 @@ describe('renderMarkdown', () => {
     const html = renderMarkdown('[site](https://sintaks.dev)');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('target="_blank"');
+  });
+});
+
+describe('setFenceLanguage', () => {
+  const doc = '# T\n\n```ts\nconst a = 1;\n```\n\n```py\nprint(1)\n```\n';
+
+  it('retags the first fence', () => {
+    expect(setFenceLanguage(doc, 0, 'javascript')).toContain('```javascript\nconst a = 1;');
+  });
+
+  it('retags the second fence', () => {
+    const next = setFenceLanguage(doc, 1, 'ruby');
+    expect(next).toContain('```ts\nconst a = 1;');
+    expect(next).toContain('```ruby\nprint(1)');
+  });
+
+  it('removes a language when given an empty string', () => {
+    expect(setFenceLanguage(doc, 0, '')).toContain('```\nconst a = 1;');
+  });
+
+  it('preserves fence indentation and the rest of the document', () => {
+    const indented = '- item\n\n  ```ts\n  code\n  ```\n';
+    expect(setFenceLanguage(indented, 0, 'go')).toBe('- item\n\n  ```go\n  code\n  ```\n');
+  });
+
+  it('ignores an out-of-range index', () => {
+    expect(setFenceLanguage(doc, 9, 'ts')).toBe(doc);
+  });
+
+  it('handles tilde fences', () => {
+    expect(setFenceLanguage('~~~ts\na\n~~~', 0, 'go')).toBe('~~~go\na\n~~~');
   });
 });
 

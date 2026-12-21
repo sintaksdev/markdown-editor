@@ -9,11 +9,13 @@ import { MarkdownImage, MediaBlock } from './extensions/mediaNodes';
 import { imageFileToEmbed, pickMediaFile, type MediaEmbed } from '../lib/media';
 import type { EditorPreferences } from '../lib/types';
 import type { EditorController } from './controller';
+import type { ContentOrigin } from './SourceEditor';
 import FormatBar from '../components/FormatBar';
 
 interface Props {
   docId: string;
   value: string;
+  origin: ContentOrigin;
   preferences: EditorPreferences;
   onChange: (markdown: string) => void;
   controller: { current: EditorController | null };
@@ -24,11 +26,17 @@ const getMarkdown = (editor: Editor): string =>
   (editor.storage as { markdown?: { getMarkdown?: () => string } }).markdown?.getMarkdown?.() ??
   editor.getHTML();
 
+// Serializers may add or drop a trailing newline; comparing normalized values
+// keeps external updates idempotent so they cannot feed back into a loop.
+const sameMarkdown = (a: string, b: string): boolean =>
+  a.replace(/\s+$/, '') === b.replace(/\s+$/, '');
+
 const LINK_PROMPT = 'Link URL (leave empty to remove)';
 
 export default function MarkdownWysiwyg({
   docId,
   value,
+  origin,
   preferences,
   onChange,
   controller,
@@ -39,6 +47,7 @@ export default function MarkdownWysiwyg({
   const onChangeRef = useRef(onChange);
   const onNotifyRef = useRef(onNotify);
   const applyingExternal = useRef(false);
+  const lastExternalApply = useRef(0);
   const [, forceRender] = useState(0);
 
   onChangeRef.current = onChange;
@@ -83,9 +92,13 @@ export default function MarkdownWysiwyg({
       },
       onUpdate: ({ editor: instance }) => {
         if (applyingExternal.current) return;
+        // ProseMirror may normalize right after we apply external content, and
+        // those transactions must never be written back to the canonical string.
+        if (Date.now() - lastExternalApply.current < 300) return;
+        if (!instance.isFocused) return;
+        forceRender((count) => count + 1);
         onChangeRef.current(getMarkdown(instance));
       },
-      onTransaction: () => forceRender((count) => count + 1),
       onSelectionUpdate: () => forceRender((count) => count + 1),
     });
 
@@ -93,7 +106,8 @@ export default function MarkdownWysiwyg({
 
     controller.current = {
       setValue: (next) => {
-        if (getMarkdown(editor) === next) return;
+        if (sameMarkdown(getMarkdown(editor), next)) return;
+        lastExternalApply.current = Date.now();
         applyingExternal.current = true;
         editor.commands.setContent(next, { emitUpdate: false });
         applyingExternal.current = false;
@@ -133,12 +147,16 @@ export default function MarkdownWysiwyg({
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor) return;
-    const current = getMarkdown(editor);
-    if (current === value) return;
-    applyingExternal.current = true;
-    editor.commands.setContent(value, { emitUpdate: false });
-    applyingExternal.current = false;
-  }, [value]);
+    if (origin === 'rich') return;
+    const timer = setTimeout(() => {
+      if (sameMarkdown(getMarkdown(editor), value)) return;
+      lastExternalApply.current = Date.now();
+      applyingExternal.current = true;
+      editor.commands.setContent(value, { emitUpdate: false });
+      applyingExternal.current = false;
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [value, origin]);
 
   const insertMediaFile = async () => {
     const file = await pickMediaFile();

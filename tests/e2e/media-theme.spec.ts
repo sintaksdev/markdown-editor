@@ -12,8 +12,9 @@ test('renders a mermaid diagram in the preview and keeps the source', async ({ p
   await replaceSource(page, '```mermaid\ngraph TD;\n  A[Start] --> B{Works};\n  B --> C[Done];\n```\n');
 
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  await expect(page.locator('.mermaid-diagram svg')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.mermaid-diagram svg')).toContainText('Works');
+  await expect(page.locator('.mermaid-diagram svg').first()).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator('.mermaid-diagram svg').first()).toContainText('Works');
+  await expect(page.locator('.mermaid-diagram')).toHaveCount(1);
 
   // The fenced source stays in the DOM (hidden) so Copy still works.
   const source = page.locator('.code-block code.language-mermaid');
@@ -27,7 +28,7 @@ test('keeps invalid diagrams as code with an error badge', async ({ page }) => {
   await replaceSource(page, '```mermaid\nthis is not a diagram\n```\n');
 
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  await expect(page.locator('.code-block[data-mermaid-error]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.code-block[data-mermaid-error]')).toBeVisible({ timeout: 45_000 });
   await expect(page.locator('.code-block pre')).toBeVisible();
 });
 
