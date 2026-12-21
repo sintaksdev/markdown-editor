@@ -74,7 +74,7 @@ export default function SettingsModal({
             onChange('fontFamily', (event.target as HTMLSelectElement).value as 'sans' | 'mono')
           }
         >
-          <option value="sans">Interface sans</option>
+          <option value="sans">Plus Jakarta Sans</option>
           <option value="mono">Monospace</option>
         </select>
       </label>

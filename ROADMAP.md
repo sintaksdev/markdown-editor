@@ -148,6 +148,7 @@ All candidates below are MIT/permissive, so forking, rebranding and self-hosting
 - [x] Source-mode formatting shortcuts (Cmd/Ctrl+B, I, K)
 - [x] **Find and replace** with regex support
 - [x] **Outline panel** built from headings
+- [x] **Markdown syntax help**: searchable reference that inserts a snippet at the cursor
 - [x] **Convert between formats**: Markdown to HTML, and a basic HTML to Markdown conversion
 - [x] Word, character and estimated token counts
 - [x] File System Access API for open and save in place (Chromium), with the download/upload fallback kept for other browsers

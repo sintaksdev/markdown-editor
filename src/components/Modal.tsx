@@ -13,6 +13,8 @@ interface ModalProps {
 
 export default function Modal({ title, onClose, children, footer, wide, label }: ModalProps) {
   const dialog = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -29,7 +31,7 @@ export default function Modal({ title, onClose, children, footer, wide, label }:
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        close.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -50,9 +52,11 @@ export default function Modal({ title, onClose, children, footer, wide, label }:
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      previous?.focus();
+      if (document.activeElement === document.body || node?.contains(document.activeElement)) {
+        previous?.focus();
+      }
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div class="modal-backdrop" role="presentation" onMouseDown={(event) => {

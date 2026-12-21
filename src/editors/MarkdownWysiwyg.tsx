@@ -47,7 +47,6 @@ export default function MarkdownWysiwyg({
   const onChangeRef = useRef(onChange);
   const onNotifyRef = useRef(onNotify);
   const applyingExternal = useRef(false);
-  const lastExternalApply = useRef(0);
   const [, forceRender] = useState(0);
 
   onChangeRef.current = onChange;
@@ -92,9 +91,6 @@ export default function MarkdownWysiwyg({
       },
       onUpdate: ({ editor: instance }) => {
         if (applyingExternal.current) return;
-        // ProseMirror may normalize right after we apply external content, and
-        // those transactions must never be written back to the canonical string.
-        if (Date.now() - lastExternalApply.current < 300) return;
         if (!instance.isFocused) return;
         forceRender((count) => count + 1);
         onChangeRef.current(getMarkdown(instance));
@@ -107,7 +103,6 @@ export default function MarkdownWysiwyg({
     controller.current = {
       setValue: (next) => {
         if (sameMarkdown(getMarkdown(editor), next)) return;
-        lastExternalApply.current = Date.now();
         applyingExternal.current = true;
         editor.commands.setContent(next, { emitUpdate: false });
         applyingExternal.current = false;
@@ -150,7 +145,6 @@ export default function MarkdownWysiwyg({
     if (origin === 'rich') return;
     const timer = setTimeout(() => {
       if (sameMarkdown(getMarkdown(editor), value)) return;
-      lastExternalApply.current = Date.now();
       applyingExternal.current = true;
       editor.commands.setContent(value, { emitUpdate: false });
       applyingExternal.current = false;
@@ -282,7 +276,6 @@ export default function MarkdownWysiwyg({
         class="wysiwyg"
         ref={host}
         style={{ fontSize: `${preferences.fontSize}px` }}
-        data-font={preferences.fontFamily}
       />
     </div>
   );

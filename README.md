@@ -6,6 +6,11 @@ Part of [sintaks.dev](https://sintaks.dev), deployed as a static app at **editor
 Everything runs in the browser. Documents live in IndexedDB, nothing is uploaded, and there is no
 backend, account, or telemetry.
 
+Start with the editable `welcome.md` guide, or reopen the current guide from **Files → Open
+welcome guide**. **Source** edits markup, **Visual** edits formatted text, and **Preview** shows
+the rendered result. The activity rail separates **Files**, **Edit**, **Export**, and **Settings**.
+On narrow screens it becomes a row above the editor. **Download** still saves a file in one step.
+
 ## Principles
 
 - **Lightweight**: the initial JS bundle stays under 250 kB gzipped; the rich-text engine and
@@ -38,7 +43,7 @@ pnpm deploy         # build and upload dist/ to S3-compatible storage
 | Source editing | CodeMirror 6 with Markdown/HTML highlighting, find & replace, Cmd/Ctrl+B/I/K shortcuts, optional Vim keymap, wrap and line-number settings |
 | Markdown WYSIWYG | Tiptap 3 + GFM tables, task lists, links, code blocks, formatting toolbar |
 | HTML WYSIWYG | DOM-preserving contenteditable engine that edits `<body>` and keeps `<head>`, `<title>`, `<style>` and body attributes |
-| Layout | Desktop split (source + rich), single-pane source/rich/preview; mobile segmented switcher; per-device mode memory |
+| Layout | Desktop split (source + visual), single-pane Source/Visual/Preview; mobile segmented switcher; per-device mode memory |
 | Preview | Sanitized Markdown (markdown-it + DOMPurify) with syntax highlighting and copy buttons; HTML in a sandboxed iframe with a strict CSP |
 | Diagrams | ` ```mermaid ` fences render to inline SVG, theme-aware, lazy-loaded; the fenced source stays copyable and invalid diagrams fall back to code |
 | Math | KaTeX for `$...$`, `$$...$$`, `\(...\)` and `\[...\]`, lazy-loaded; code blocks are never math-rendered |
@@ -49,6 +54,7 @@ pnpm deploy         # build and upload dist/ to S3-compatible storage
 | Persistence | IndexedDB autosave (300 ms debounce), last document restored, 20 local snapshots per document |
 | AI cleanup | Strip preambles/closers, unwrap whole-response fences, normalize headings, fix list indentation, extract HTML from prose |
 | Tools | Diff against the original paste with per-hunk revert, outline, format conversion both ways, preview width, word/char/token counts |
+| Markdown help | Searchable syntax reference with one-click insert at the cursor (Edit, or **Syntax help** in the source pane) |
 | PWA | Manifest, maskable icons, Workbox precache, update toast, file handler and share target |
 | Export | Download `.md`/`.html`, standalone HTML with embedded styles, print/PDF stylesheet |
 

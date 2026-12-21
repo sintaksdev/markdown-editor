@@ -3,8 +3,7 @@ import Icon, { type IconName } from './Icon';
 export interface FormatBarProps {
   isActive: (command: string, value?: string) => boolean;
   onCommand: (command: string, value?: string) => void;
-  showFind?: boolean;
-  disabled?: boolean;
+  html?: boolean;
 }
 
 interface ButtonSpec {
@@ -41,7 +40,7 @@ const GROUP_BLOCKS: ButtonSpec[] = [
 
 const GROUP_MISC: ButtonSpec[] = [
   { command: 'image', label: 'Insert image or media', icon: 'image' },
-  { command: 'link', label: 'Link', icon: 'link' },
+  { command: 'link', label: 'Add or edit link', icon: 'link' },
   { command: 'undo', label: 'Undo', icon: 'undo' },
   { command: 'redo', label: 'Redo', icon: 'redo' },
 ];
@@ -49,10 +48,11 @@ const GROUP_MISC: ButtonSpec[] = [
 export default function FormatBar({
   isActive,
   onCommand,
-  showFind = false,
-  disabled = false,
+  html = false,
 }: FormatBarProps) {
   const renderButton = (spec: ButtonSpec) => {
+    if (html && (spec.command === 'task' || spec.command === 'code')) return null;
+    const label = html && spec.command === 'image' ? 'Insert image by URL' : spec.label;
     const active = spec.command === 'h1' || spec.command === 'h2' || spec.command === 'h3'
       ? isActive('heading', spec.command)
       : isActive(spec.command);
@@ -62,10 +62,10 @@ export default function FormatBar({
         key={spec.command}
         type="button"
         class="btn btn--ghost"
-        title={spec.label}
-        aria-label={spec.label}
-        aria-pressed={active}
-        disabled={disabled}
+        data-tooltip={label}
+        aria-label={label}
+        aria-pressed={['table', 'image', 'rule', 'undo', 'redo'].includes(spec.command) ||
+          (html && spec.command === 'link') ? undefined : active}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onCommand(spec.command, spec.value)}
       >
@@ -75,29 +75,14 @@ export default function FormatBar({
   };
 
   return (
-    <div class="formatbar" role="toolbar" aria-label="Formatting">
-      {GROUP_HEADINGS.map(renderButton)}
-      <span class="formatbar__sep" />
+    <div class="formatbar" role="group" aria-label="Text formatting">
       {GROUP_INLINE.map(renderButton)}
+      <span class="formatbar__sep" />
+      {GROUP_HEADINGS.map(renderButton)}
       <span class="formatbar__sep" />
       {GROUP_BLOCKS.map(renderButton)}
       <span class="formatbar__sep" />
       {GROUP_MISC.map(renderButton)}
-      {showFind ? (
-        <>
-          <span class="formatbar__sep" />
-          <button
-            type="button"
-            class="btn btn--ghost"
-            title="Find and replace"
-            aria-label="Find and replace"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onCommand('find')}
-          >
-            <Icon name="search" />
-          </button>
-        </>
-      ) : null}
     </div>
   );
 }

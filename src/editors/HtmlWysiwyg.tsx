@@ -103,6 +103,7 @@ export default function HtmlWysiwyg({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <FormatBar
+        html
         isActive={(command, commandValue) =>
           adapter.current.isActive((commandValue ?? command) as HtmlCommand)
         }
@@ -119,7 +120,6 @@ export default function HtmlWysiwyg({
           ref={host}
           class="html-editor__canvas"
           style={{ fontSize: `${preferences.fontSize}px` }}
-          data-font={preferences.fontFamily}
           aria-label="HTML visual editor"
         />
       </div>

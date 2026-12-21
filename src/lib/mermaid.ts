@@ -26,7 +26,7 @@ const loadMermaid = async (): Promise<MermaidApi> => {
       securityLevel: 'strict',
       suppressErrorRendering: true,
       theme,
-      fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+      fontFamily: "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif",
     });
     appliedTheme = theme;
   }

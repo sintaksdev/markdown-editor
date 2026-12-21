@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { DocumentRecord, DocType, ThemePreference, ViewMode } from '../lib/types';
-import Icon from './Icon';
-import { t } from '../lib/i18n';
+import type { DocumentRecord, ThemePreference, ViewMode } from '../lib/types';
+import Icon, { type IconName } from './Icon';
 
 interface ToolbarProps {
   doc: DocumentRecord;
@@ -10,281 +9,135 @@ interface ToolbarProps {
   theme: ThemePreference;
   onModeChange: (mode: ViewMode) => void;
   onRename: (name: string) => void;
-  onTypeChange: (type: DocType) => void;
   onNew: () => void;
   onOpen: () => void;
   onPaste: () => void;
-  onInsertMedia: () => void;
-  onCopy: (mode: 'markdown' | 'rich' | 'plain') => void;
   onDownload: () => void;
-  onExportHtml: () => void;
-  onPrint: () => void;
-  onSaveInPlace: () => void;
-  onConvertToMarkdown: () => void;
-  onConvertToHtml: () => void;
-  onOpenPanel: (panel: 'docs' | 'settings' | 'cleanup' | 'diff' | 'outline' | 'history') => void;
   onToggleTheme: () => void;
-  onInstall: () => void;
-  canInstall: boolean;
-  hasFileHandle: boolean;
 }
 
-const MODES: { id: ViewMode; label: string; mobileLabel: string }[] = [
-  { id: 'split', label: 'Split', mobileLabel: 'Split' },
-  { id: 'source', label: 'Source', mobileLabel: 'Source' },
-  { id: 'wysiwyg', label: 'Rich', mobileLabel: 'Rich' },
-  { id: 'preview', label: 'Preview', mobileLabel: 'Preview' },
+const MODES: { id: ViewMode; label: string; icon: IconName; description: string }[] = [
+  { id: 'source', label: 'Source', icon: 'code', description: 'Edit the raw Markdown or HTML' },
+  { id: 'wysiwyg', label: 'Visual', icon: 'edit', description: 'Edit with formatting controls' },
+  {
+    id: 'split',
+    label: 'Split',
+    icon: 'split',
+    description: 'See source and visual editing side by side',
+  },
+  { id: 'preview', label: 'Preview', icon: 'eye', description: 'Read the rendered document' },
 ];
 
 export default function Toolbar(props: ToolbarProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [draftName, setDraftName] = useState(props.doc.name);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const cancelRename = useRef(false);
 
   useEffect(() => {
     setDraftName(props.doc.name);
   }, [props.doc.id, props.doc.name]);
 
-  useEffect(() => {
-    if (!menuOpen) return;
-    const close = (event: MouseEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
-    };
-    document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [menuOpen]);
-
-  const modes = props.isDesktop ? MODES : MODES.filter((mode) => mode.id !== 'split');
-
-  const menuAction = (action: () => void) => {
-    setMenuOpen(false);
-    action();
-  };
+  const documentType = props.doc.type === 'markdown' ? 'Markdown' : 'HTML';
+  const extension = props.doc.type === 'markdown' ? '.md' : '.html';
 
   return (
     <header class="toolbar">
-      <a class="toolbar__brand" href="https://sintaks.dev" title="sintaks.dev">
-        <Icon name="logo" size={26} />
-        <span class="toolbar__name">
-          Sintaks<span>.dev</span> Editor
-        </span>
-      </a>
-
-      <div class="toolbar__doc">
-        <input
-          class="doc-name"
-          value={draftName}
-          aria-label="Document name"
-          spellcheck={false}
-          onInput={(event) => setDraftName((event.target as HTMLInputElement).value)}
-          onBlur={() => {
-            if (draftName.trim() && draftName !== props.doc.name) props.onRename(draftName.trim());
-            else setDraftName(props.doc.name);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') (event.target as HTMLInputElement).blur();
-          }}
-        />
-        <div class="segmented toolbar__group--desktop" role="group" aria-label="Document type">
-          <button
-            type="button"
-            aria-pressed={props.doc.type === 'markdown'}
-            onClick={() => props.onTypeChange('markdown')}
-          >
-            MD
-          </button>
-          <button
-            type="button"
-            aria-pressed={props.doc.type === 'html'}
-            onClick={() => props.onTypeChange('html')}
-          >
-            HTML
-          </button>
+      <div class="toolbar__identity">
+        <div class="toolbar__brand" role="img" aria-label="Sintaks.dev Editor">
+          <Icon name="logo" size={26} />
+          <span class="toolbar__name">
+            Sintaks<span>.dev</span> Editor
+          </span>
         </div>
-      </div>
-
-      <div class="toolbar__spacer" />
-
-      {props.isDesktop ? (
-        <div class="segmented toolbar__group--desktop" role="group" aria-label="View mode">
-          {modes.map((mode) => (
-            <button
-              key={mode.id}
-              type="button"
-              aria-pressed={props.mode === mode.id}
-              onClick={() => props.onModeChange(mode.id)}
-            >
-              {mode.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      <div class="toolbar__group">
+        <label class="toolbar__doc">
+          <Icon name="edit" size={14} />
+          <input
+            class="doc-name"
+            value={draftName}
+            aria-label="Document name"
+            title={props.doc.name}
+            spellcheck={false}
+            onInput={(event) => setDraftName(event.currentTarget.value)}
+            onBlur={() => {
+              const name = draftName.trim();
+              if (!cancelRename.current && name && name !== props.doc.name) props.onRename(name);
+              setDraftName(cancelRename.current || !name ? props.doc.name : name);
+              cancelRename.current = false;
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                cancelRename.current = true;
+                event.currentTarget.blur();
+              } else if (event.key === 'Enter') {
+                event.currentTarget.blur();
+              }
+            }}
+          />
+        </label>
+        <span class="toolbar__type">{documentType}</span>
         <button
           type="button"
-          class="btn btn--ghost btn--icon toolbar__group--desktop"
-          title={t('toolbar.new', 'New document')}
-          aria-label={t('toolbar.new', 'New document')}
-          onClick={props.onNew}
-        >
-          <Icon name="plus" />
-        </button>
-        <button
-          type="button"
-          class="btn btn--ghost btn--icon"
-          title={t('toolbar.open', 'Open file')}
-          aria-label={t('toolbar.open', 'Open file')}
-          onClick={props.onOpen}
-        >
-          <Icon name="upload" />
-        </button>
-        <button
-          type="button"
-          class="btn btn--ghost btn--icon"
-          title={t('toolbar.paste', 'Paste from clipboard')}
-          aria-label={t('toolbar.paste', 'Paste from clipboard')}
-          onClick={props.onPaste}
-        >
-          <Icon name="paste" />
-        </button>
-        <button
-          type="button"
-          class="btn btn--primary btn--sm"
-          title={t('toolbar.download', 'Download file')}
-          onClick={props.onDownload}
-        >
-          <Icon name="download" />
-          <span class="toolbar__group--desktop">Download</span>
-        </button>
-
-        <button
-          type="button"
-          class="btn btn--ghost btn--icon"
-          title={`Theme: ${props.theme} (click to switch)`}
+          class="btn btn--ghost btn--icon toolbar__theme"
+          data-tooltip={`Switch light or dark theme (current: ${props.theme})`}
           aria-label="Switch light or dark theme"
           onClick={props.onToggleTheme}
         >
-          <Icon name={props.theme === 'dark' ? 'moon' : props.theme === 'light' ? 'sun' : 'monitor'} />
+          <Icon
+            name={props.theme === 'dark' ? 'moon' : props.theme === 'light' ? 'sun' : 'monitor'}
+          />
         </button>
+      </div>
 
-        <div class="menu-wrap" ref={menuRef}>
+      <div class="toolbar__controls">
+        <div class="toolbar__actions" role="group" aria-label="Document actions">
           <button
             type="button"
-            class="btn btn--ghost btn--icon"
-            aria-label="More actions"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
+            class="btn btn--ghost"
+            data-tooltip="Start a blank Markdown document"
+            onClick={props.onNew}
           >
-            <Icon name="menu" />
+            <Icon name="plus" /> New
           </button>
-          {menuOpen ? (
-            <div class="menu" role="menu">
-              <span class="menu__label">Document</span>
-              <button type="button" onClick={() => menuAction(props.onNew)}>
-                New document <kbd>⌘N</kbd>
-              </button>
-              <button type="button" onClick={() => menuAction(props.onOpen)}>
-                Open file <kbd>⌘O</kbd>
-              </button>
-              <button type="button" onClick={() => menuAction(props.onPaste)}>
-                Paste from clipboard
-              </button>
-              <button type="button" onClick={() => menuAction(props.onInsertMedia)}>
-                Insert image or media
-              </button>
-              <button type="button" onClick={() => menuAction(props.onDownload)}>
-                Download {props.doc.type === 'markdown' ? '.md' : '.html'}
-              </button>
-              <button type="button" onClick={() => menuAction(() => props.onCopy('markdown'))}>
-                Copy as Markdown
-              </button>
-              <button type="button" onClick={() => menuAction(() => props.onCopy('rich'))}>
-                Copy as rich HTML
-              </button>
-              <button type="button" onClick={() => menuAction(() => props.onCopy('plain'))}>
-                Copy as plain text
-              </button>
-              <button type="button" onClick={() => menuAction(props.onExportHtml)}>
-                Export standalone HTML
-              </button>
-              <button type="button" onClick={() => menuAction(props.onPrint)}>
-                Export to PDF (print)
-              </button>
+          <button
+            type="button"
+            class="btn btn--ghost"
+            data-tooltip="Open a Markdown or HTML file from this device"
+            onClick={props.onOpen}
+          >
+            <Icon name="folder-open" /> Open
+          </button>
+          <button
+            type="button"
+            class="btn btn--ghost"
+            data-tooltip="Create a new document from clipboard text"
+            onClick={props.onPaste}
+          >
+            <Icon name="paste" /> Paste
+          </button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            data-tooltip={`Download a ${extension} copy to this device`}
+            onClick={props.onDownload}
+          >
+            <Icon name="download" /> Download
+          </button>
+        </div>
+        <div class="toolbar__modes">
+          <div class="segmented" role="group" aria-label="View mode">
+            {MODES.filter((option) => props.isDesktop || option.id !== 'split').map((option) => (
               <button
+                key={option.id}
                 type="button"
-                onClick={() => menuAction(props.onSaveInPlace)}
-                disabled={!('showSaveFilePicker' in window)}
+                data-tooltip={option.description}
+                aria-pressed={props.mode === option.id}
+                onClick={() => props.onModeChange(option.id)}
               >
-                Save in place <kbd>⌘S</kbd>
-                {props.hasFileHandle ? <Icon name="check" size={14} /> : null}
+                <Icon name={option.icon} size={15} />
+                {option.label}
               </button>
-
-              <span class="menu__sep" />
-              <span class="menu__label">Document type</span>
-              <button type="button" onClick={() => menuAction(() => props.onTypeChange('markdown'))}>
-                Markdown
-                {props.doc.type === 'markdown' ? <Icon name="check" size={14} /> : null}
-              </button>
-              <button type="button" onClick={() => menuAction(() => props.onTypeChange('html'))}>
-                HTML
-                {props.doc.type === 'html' ? <Icon name="check" size={14} /> : null}
-              </button>
-
-              <span class="menu__sep" />
-              <span class="menu__label">Tools</span>
-              <button type="button" onClick={() => menuAction(() => props.onOpenPanel('cleanup'))}>
-                Clean AI output
-              </button>
-              <button
-                type="button"
-                onClick={() => menuAction(() => props.onOpenPanel('diff'))}
-                disabled={!props.doc.originalContent}
-              >
-                Diff vs original
-              </button>
-              <button type="button" onClick={() => menuAction(() => props.onOpenPanel('outline'))}>
-                Outline
-              </button>
-              <button type="button" onClick={() => menuAction(() => props.onOpenPanel('history'))}>
-                Version history
-              </button>
-              {props.doc.type === 'html' ? (
-                <button type="button" onClick={() => menuAction(props.onConvertToMarkdown)}>
-                  Convert HTML to Markdown
-                </button>
-              ) : (
-                <button type="button" onClick={() => menuAction(props.onConvertToHtml)}>
-                  Convert Markdown to HTML
-                </button>
-              )}
-
-              <span class="menu__sep" />
-              <button type="button" onClick={() => menuAction(() => props.onOpenPanel('docs'))}>
-                All documents
-              </button>
-              <button type="button" onClick={() => menuAction(() => props.onOpenPanel('settings'))}>
-                Settings
-              </button>
-              <button type="button" onClick={() => menuAction(props.onToggleTheme)}>
-                Theme: {props.theme}
-                <Icon name={props.theme === 'dark' ? 'moon' : props.theme === 'light' ? 'sun' : 'monitor'} size={14} />
-              </button>
-              {props.canInstall ? (
-                <button type="button" onClick={() => menuAction(props.onInstall)}>
-                  Install app
-                </button>
-              ) : null}
-            </div>
-          ) : null}
+            ))}
+          </div>
         </div>
       </div>
     </header>

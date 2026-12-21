@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentType } from 'preact';
 import Toolbar from './components/Toolbar';
+import Workbench from './components/Workbench';
+import EditorTooltip from './components/EditorTooltip';
 import StatusBar from './components/StatusBar';
 import DropZone from './components/DropZone';
 import Toast from './components/Toast';
@@ -9,6 +11,7 @@ import SettingsModal from './components/SettingsModal';
 import CleanupModal from './components/CleanupModal';
 import DiffPanel from './components/DiffPanel';
 import OutlineModal from './components/OutlineModal';
+import MarkdownHelp from './components/MarkdownHelp';
 import HistoryModal from './components/HistoryModal';
 import SourceEditor, { type ContentOrigin } from './editors/SourceEditor';
 import type { EditorController } from './editors/controller';
@@ -47,6 +50,7 @@ import {
   initialize,
   newDocument,
   openDocument,
+  openWelcomeGuide,
   preferences,
   ready,
   renameDocument,
@@ -63,7 +67,7 @@ import {
 import { requestPersistentStorage } from './state/storage';
 import { usePwa } from './state/pwa';
 
-type Panel = 'docs' | 'settings' | 'cleanup' | 'diff' | 'outline' | 'history' | null;
+type Panel = 'docs' | 'settings' | 'cleanup' | 'diff' | 'outline' | 'history' | 'help' | null;
 
 interface RichEditorProps {
   docId: string;
@@ -101,7 +105,11 @@ export default function App() {
   const [richEditor, setRichEditor] = useState<LoadedRichEditor | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [fileHandle, setFileHandle] = useState<FileSystemFileHandle | null>(null);
-  const [sourceBackup, setSourceBackup] = useState<string | null>(null);
+  const [sourceBackup, setSourceBackup] = useState<{
+    id: string;
+    type: DocType;
+    content: string;
+  } | null>(null);
   const [allowRemoteMedia, setAllowRemoteMedia] = useState(false);
   const contentOrigin = useRef<ContentOrigin>('external');
 
@@ -165,7 +173,10 @@ export default function App() {
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty('--editor-font-size', `${prefs.fontSize}px`);
-    root.style.setProperty('--font-ui', prefs.fontFamily === 'mono' ? 'var(--font-mono)' : '');
+    root.style.setProperty(
+      '--editor-font',
+      prefs.fontFamily === 'mono' ? 'var(--font-mono)' : 'var(--font-sans)',
+    );
   }, [prefs.fontSize, prefs.fontFamily]);
 
   useEffect(() => {
@@ -180,7 +191,10 @@ export default function App() {
     const viewport = window.visualViewport;
     if (!viewport) return;
     const update = () => {
-      document.documentElement.style.setProperty('--app-height', `${Math.round(viewport.height)}px`);
+      document.documentElement.style.setProperty(
+        '--app-height',
+        `${Math.round(viewport.height)}px`,
+      );
     };
     update();
     viewport.addEventListener('resize', update);
@@ -231,10 +245,8 @@ export default function App() {
   }, [doc?.type, showRich, richEditor?.type]);
 
   useEffect(() => {
-    if (showRich) setSourceBackup((current) => current ?? doc?.content ?? null);
-    // Only capture the backup when entering a rich mode, not on every keystroke.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+    setSourceBackup(null);
+  }, [doc?.id, doc?.type, showRich]);
 
   useEffect(() => {
     setFileHandle(null);
@@ -350,9 +362,12 @@ export default function App() {
     if (!current) return;
     const { copyDocumentAs } = await import('./lib/clipboard');
     const ok = await copyDocumentAs(current, mode);
-    notify(ok ? `Copied as ${mode === 'rich' ? 'rich HTML' : mode}` : 'Clipboard access was denied', {
-      tone: ok ? 'info' : 'error',
-    });
+    notify(
+      ok ? `Copied as ${mode === 'rich' ? 'rich HTML' : mode}` : 'Clipboard access was denied',
+      {
+        tone: ok ? 'info' : 'error',
+      },
+    );
   };
 
   const handleDownload = () => {
@@ -402,7 +417,9 @@ export default function App() {
     const baseName = doc.name.replace(/\.(md|markdown)$/i, '');
     void snapshotCurrent('pre-cleanup');
     setDocumentType('html');
-    applyExternalContent(markdownToStandaloneHtml(doc.content, baseName, `${tokens}\n${previewCss}`));
+    applyExternalContent(
+      markdownToStandaloneHtml(doc.content, baseName, `${tokens}\n${previewCss}`),
+    );
     setRichEditor(null);
     notify('Converted Markdown to HTML');
   };
@@ -462,10 +479,19 @@ export default function App() {
 
   const handleSourceChange = (value: string) => {
     contentOrigin.current = 'source';
+    setSourceBackup(null);
     updateContent(value);
   };
 
   const handleRichChange = (value: string) => {
+    const current = activeDocument.value;
+    if (current && value !== current.content) {
+      setSourceBackup((backup) =>
+        backup?.id === current.id && backup.type === current.type
+          ? backup
+          : { id: current.id, type: current.type, content: current.content },
+      );
+    }
     contentOrigin.current = 'rich';
     updateContent(value);
     if (sourcePane.current?.contains(document.activeElement)) return;
@@ -474,7 +500,20 @@ export default function App() {
 
   const applyExternalContent = (value: string) => {
     contentOrigin.current = 'external';
+    setSourceBackup(null);
     updateContent(value);
+  };
+
+  const insertSnippet = (snippet: string) => {
+    const current = activeDocument.value;
+    if (!current) return;
+    if (showSource && sourceController.current?.insertText) {
+      sourceController.current.insertText(snippet);
+      notify('Inserted snippet at the cursor');
+      return;
+    }
+    applyExternalContent(`${current.content.trimEnd()}\n\n${snippet.trimEnd()}\n`);
+    notify('Added snippet at the end of the document');
   };
 
   const shortcutHandlers = useRef({ save: handleSaveInPlace, open: handleOpen });
@@ -504,7 +543,9 @@ export default function App() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('share') === '1') {
-      const shared = [params.get('text') ?? '', params.get('url') ?? ''].filter(Boolean).join('\n\n');
+      const shared = [params.get('text') ?? '', params.get('url') ?? '']
+        .filter(Boolean)
+        .join('\n\n');
       if (shared.trim()) {
         newDocument(detectType(shared), shared, 'shared.md');
         window.history.replaceState({}, '', '/');
@@ -546,152 +587,164 @@ export default function App() {
         theme={prefs.theme}
         onModeChange={(next) => setModeForViewport(next, isDesktop)}
         onRename={(name) => renameDocument(doc.id, name)}
-        onTypeChange={handleTypeChange}
         onNew={() => newDocument('markdown')}
         onOpen={() => void handleOpen()}
         onPaste={() => void handlePaste()}
-        onInsertMedia={() => void handleInsertMedia()}
-        onCopy={(mode) => void handleCopy(mode)}
         onDownload={handleDownload}
+        onToggleTheme={cycleTheme}
+      />
+      <Workbench
+        doc={doc}
+        documents={documents.value}
+        isDesktop={isDesktop}
+        onOpenPanel={setPanel}
+        onSelectDocument={openDocument}
+        onNewHtml={() => newDocument('html')}
+        onOpenWelcomeGuide={openWelcomeGuide}
+        onInsertMedia={() => void handleInsertMedia()}
+        onTypeChange={handleTypeChange}
+        onConvert={() =>
+          void (doc.type === 'html' ? handleConvertToMarkdown() : handleConvertToHtml())
+        }
+        onCopy={(mode) => void handleCopy(mode)}
         onExportHtml={() => void handleExportHtml()}
         onPrint={handlePrint}
         onSaveInPlace={() => void handleSaveInPlace()}
-        onConvertToMarkdown={() => void handleConvertToMarkdown()}
-        onConvertToHtml={() => void handleConvertToHtml()}
-        onOpenPanel={setPanel}
-        onToggleTheme={cycleTheme}
         onInstall={pwa.install}
         canInstall={pwa.canInstall}
         hasFileHandle={fileHandle !== null}
-      />
-
-      {!isDesktop ? (
-        <div class="mobile-modes">
-          <div class="segmented" role="group" aria-label="View mode">
-            {(['source', 'wysiwyg', 'preview'] as ViewMode[]).map((candidate) => (
-              <button
-                key={candidate}
-                type="button"
-                aria-pressed={mode === candidate}
-                onClick={() => setModeForViewport(candidate, isDesktop)}
-              >
-                {candidate === 'wysiwyg' ? 'Rich' : candidate[0]?.toUpperCase() + candidate.slice(1)}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      <main class="workspace" data-layout={isDesktop && mode === 'split' ? 'split' : 'single'}>
-        {showSource ? (
-          <section class="pane" ref={sourcePane} data-active={mode === 'source'}>
-            <div class="pane__head">
-              <span>Source</span>
-              <div class="pane__head-spacer" />
-              <button
-                type="button"
-                class="btn btn--ghost btn--sm"
-                onClick={() => sourceController.current?.openSearch()}
-              >
-                <Icon name="search" size={14} />
-                Find
-              </button>
-            </div>
-            <div class="pane__body pane__body--flush">
-              <SourceEditor
-                docId={`${doc.id}-${doc.type}`}
-                type={doc.type}
-                value={doc.content}
-                origin={contentOrigin.current}
-                preferences={prefs}
-                onChange={handleSourceChange}
-                controller={sourceController}
-              />
-            </div>
-          </section>
-        ) : null}
-
-        {showRich ? (
-          <section class="pane" ref={richPane} data-active={mode === 'wysiwyg'}>
-            <div class="pane__head">
-              <span>{doc.type === 'markdown' ? 'Rich text' : 'HTML visual'}</span>
-              <div class="pane__head-spacer" />
-              {sourceBackup !== null && sourceBackup !== doc.content ? (
+      >
+        <main class="workspace" data-layout={isDesktop && mode === 'split' ? 'split' : 'single'}>
+          {showSource ? (
+            <section class="pane" ref={sourcePane} aria-labelledby="source-pane-label">
+              <div class="pane__head">
+                <span id="source-pane-label">
+                  {doc.type === 'markdown' ? 'Markdown source' : 'HTML source'}
+                </span>
+                <div class="pane__head-spacer" />
                 <button
                   type="button"
                   class="btn btn--ghost btn--sm"
-                  title="Restore the raw source captured before switching modes"
-                  onClick={() => {
-                    updateContent(sourceBackup);
-                    richController.current?.setValue(sourceBackup);
-                    notify('Restored raw source');
-                  }}
+                  data-tooltip="Search or replace text in the source editor"
+                  onClick={() => sourceController.current?.openSearch()}
                 >
-                  Revert source
+                  <Icon name="search" size={14} />
+                  Find &amp; replace
                 </button>
-              ) : null}
-            </div>
-            <div class="pane__body pane__body--flush">
-              {RichEditor && richReady ? (
-                <RichEditor
-                  key={`${doc.id}-${doc.type}`}
+                {doc.type === 'markdown' ? (
+                  <button
+                    type="button"
+                    class="btn btn--ghost btn--sm"
+                    aria-label="Syntax help"
+                    data-tooltip="Look up Markdown syntax or insert a snippet"
+                    onClick={() => setPanel('help')}
+                  >
+                    <Icon name="help" size={14} />
+                    Syntax help
+                  </button>
+                ) : null}
+              </div>
+              <div class="pane__body pane__body--flush">
+                <SourceEditor
                   docId={`${doc.id}-${doc.type}`}
+                  type={doc.type}
                   value={doc.content}
                   origin={contentOrigin.current}
                   preferences={prefs}
-                  onChange={handleRichChange}
-                  controller={richController}
-                  onNotify={(message, tone) => notify(message, { tone })}
+                  onChange={handleSourceChange}
+                  controller={sourceController}
                 />
-              ) : (
-                <p class="pane__loading">Loading editor…</p>
-              )}
-            </div>
-          </section>
-        ) : null}
+              </div>
+            </section>
+          ) : null}
 
-        {showPreview ? (
-          <section class="pane" data-active="true" data-print="true">
-            <div class="pane__head">
-              <span>Preview</span>
-              <div class="pane__head-spacer" />
-              <button type="button" class="btn btn--ghost btn--sm" onClick={() => window.print()}>
-                <Icon name="download" size={14} />
-                Print / PDF
-              </button>
-            </div>
-            <div class="pane__body">
-              {doc.type === 'html' ? (
-                <button
-                  type="button"
-                  class="btn btn--ghost btn--sm"
-                  aria-pressed={allowRemoteMedia}
-                  title="Allow remote images and media in the sandboxed preview"
-                  onClick={() => setAllowRemoteMedia((value) => !value)}
-                >
-                  Remote media: {allowRemoteMedia ? 'on' : 'off'}
+          {showRich ? (
+            <section class="pane" ref={richPane} aria-labelledby="visual-pane-label">
+              <div class="pane__head">
+                <span id="visual-pane-label">Visual editor</span>
+                <div class="pane__head-spacer" />
+                {sourceBackup?.id === doc.id &&
+                sourceBackup.type === doc.type &&
+                sourceBackup.content !== doc.content ? (
+                  <button
+                    type="button"
+                    class="btn btn--ghost btn--sm"
+                    data-tooltip="Restore the source from before your visual edits"
+                    onClick={() => {
+                      if (!window.confirm('Discard visual edits and restore the earlier source?'))
+                        return;
+                      void snapshotCurrent('manual');
+                      applyExternalContent(sourceBackup.content);
+                      notify('Restored source before visual edits');
+                    }}
+                  >
+                    Restore pre-edit source
+                  </button>
+                ) : null}
+              </div>
+              <div class="pane__body pane__body--flush">
+                {RichEditor && richReady ? (
+                  <RichEditor
+                    key={`${doc.id}-${doc.type}`}
+                    docId={`${doc.id}-${doc.type}`}
+                    value={doc.content}
+                    origin={contentOrigin.current}
+                    preferences={prefs}
+                    onChange={handleRichChange}
+                    controller={richController}
+                    onNotify={(message, tone) => notify(message, { tone })}
+                  />
+                ) : (
+                  <p class="pane__loading">Loading editor…</p>
+                )}
+              </div>
+            </section>
+          ) : null}
+
+          {showPreview ? (
+            <section class="pane" data-print="true" aria-labelledby="preview-pane-label">
+              <div class="pane__head">
+                <span id="preview-pane-label">Rendered preview</span>
+                <div class="pane__head-spacer" />
+                <button type="button" class="btn btn--ghost btn--sm" onClick={() => window.print()}>
+                  <Icon name="printer" size={14} />
+                  Print / PDF
                 </button>
-              ) : null}
-              {PreviewPane ? (
-                <PreviewPane
-                  type={doc.type}
-                  content={doc.content}
-                  allowRemoteMedia={allowRemoteMedia}
-                  previewWidth={prefs.previewWidth}
-                  onLanguageChange={(index, language) => {
-                    applyExternalContent(setFenceLanguage(doc.content, index, language));
-                  }}
-                />
-              ) : (
-                <p class="pane__loading">Loading preview…</p>
-              )}
-            </div>
-          </section>
-        ) : null}
-      </main>
+              </div>
+              <div class="pane__body">
+                {doc.type === 'html' ? (
+                  <button
+                    type="button"
+                    class="btn btn--ghost btn--sm"
+                    aria-pressed={allowRemoteMedia}
+                    data-tooltip="Allow remote images and media in the sandboxed preview"
+                    onClick={() => setAllowRemoteMedia((value) => !value)}
+                  >
+                    Remote media: {allowRemoteMedia ? 'on' : 'off'}
+                  </button>
+                ) : null}
+                {PreviewPane ? (
+                  <PreviewPane
+                    type={doc.type}
+                    content={doc.content}
+                    allowRemoteMedia={allowRemoteMedia}
+                    previewWidth={prefs.previewWidth}
+                    onLanguageChange={(index, language) => {
+                      applyExternalContent(setFenceLanguage(doc.content, index, language));
+                    }}
+                  />
+                ) : (
+                  <p class="pane__loading">Loading preview…</p>
+                )}
+              </div>
+            </section>
+          ) : null}
+        </main>
+      </Workbench>
 
-      <StatusBar content={doc.content} type={doc.type} mode={mode} saveState={saveState.value} />
+      <StatusBar content={doc.content} type={doc.type} saveState={saveState.value} />
 
+      <EditorTooltip />
       <DropZone onFiles={(files) => void handleDrop(files)} />
 
       {panel === 'docs' ? (
@@ -699,7 +752,14 @@ export default function App() {
           documents={documents.value}
           activeId={activeId.value}
           onSelect={openDocument}
-          onNew={(type) => newDocument(type)}
+          onOpenWelcomeGuide={() => {
+            openWelcomeGuide();
+            setPanel(null);
+          }}
+          onNew={(type) => {
+            newDocument(type);
+            setPanel(null);
+          }}
           onDuplicate={(id) => duplicateDocument(id)}
           onDelete={deleteDocument}
           onRename={renameDocument}
@@ -750,6 +810,10 @@ export default function App() {
         />
       ) : null}
 
+      {panel === 'help' ? (
+        <MarkdownHelp onInsert={insertSnippet} onClose={() => setPanel(null)} />
+      ) : null}
+
       {panel === 'history' ? (
         <HistoryModal
           snapshots={snapshots.value}
@@ -775,10 +839,7 @@ export default function App() {
           />
         ) : null}
         {pwa.offlineReady ? (
-          <Toast
-            message="Ready to work offline."
-            onDismiss={pwa.dismissOffline}
-          />
+          <Toast message="Ready to work offline." onDismiss={pwa.dismissOffline} />
         ) : null}
         {toast ? (
           <Toast

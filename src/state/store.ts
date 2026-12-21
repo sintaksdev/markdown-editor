@@ -17,36 +17,7 @@ import {
   saveDocument,
   savePreferences,
 } from './storage';
-
-const WELCOME = `# Welcome to Sintaks.dev Editor
-
-A lightweight, offline-first place to clean up Markdown and HTML from AI assistants.
-
-## What to try
-
-- Paste a chat response with **Cmd/Ctrl+V** and the editor picks Markdown or HTML for you.
-- Switch between Source, WYSIWYG, Split, and Preview.
-- Use **Clean AI output** to strip "Sure, here's..." preambles and fix heading levels.
-- Everything autosaves to this browser. Nothing is uploaded.
-
-## Markdown round-trip
-
-| Feature | Status |
-| --- | --- |
-| GFM tables | supported |
-| Task lists | supported |
-| Fenced code | supported |
-
-- [x] Tables survive WYSIWYG edits
-- [x] Code blocks keep their language tag
-- [ ] Your own document
-
-\`\`\`ts
-const clean = (markdown: string) => markdown.trim();
-\`\`\`
-
-> Tip: press Cmd/Ctrl+S to save in place when your browser supports the File System Access API.
-`;
+import welcome from './welcome.md?raw';
 
 export const documents = signal<DocumentRecord[]>([]);
 export const activeId = signal<string | null>(null);
@@ -119,10 +90,10 @@ export const initialize = async (): Promise<void> => {
   preferences.value = merged;
 
   if (storedDocuments.length === 0) {
-    const welcome = createDocument('markdown', WELCOME, 'welcome.md');
-    documents.value = [welcome];
-    activeId.value = welcome.id;
-    await saveDocument(welcome);
+    const guide = createDocument('markdown', welcome, 'welcome.md');
+    documents.value = [guide];
+    activeId.value = guide.id;
+    await saveDocument(guide);
   } else {
     documents.value = storedDocuments.sort((a, b) => b.updatedAt - a.updatedAt);
     const last = merged.lastDocumentId;
@@ -154,6 +125,14 @@ export const newDocument = (type: DocType = 'markdown', content = '', name?: str
   persistPreferences();
   void saveDocument(doc);
   return doc;
+};
+
+export const openWelcomeGuide = (): void => {
+  const guide = documents.value.find(
+    (doc) => doc.type === 'markdown' && doc.name === 'welcome.md' && doc.content === welcome,
+  );
+  if (guide) openDocument(guide.id);
+  else newDocument('markdown', welcome, 'welcome.md');
 };
 
 export const updateContent = (content: string): void => {

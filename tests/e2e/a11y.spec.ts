@@ -7,7 +7,10 @@ const seriousViolations = async (page: Page, selector?: string) => {
   const results = await builder.analyze();
   return results.violations
     .filter((violation) => violation.impact === 'critical' || violation.impact === 'serious')
-    .map((violation) => `${violation.id}: ${violation.help} (${violation.nodes.length} nodes)`);
+    .map(
+      (violation) =>
+        `${violation.id}: ${violation.help} (${violation.nodes.map((node) => node.target.join(' ')).join(', ')})`,
+    );
 };
 
 test('editor shell has no serious accessibility violations', async ({ page }) => {
@@ -25,8 +28,29 @@ test('preview has no serious accessibility violations', async ({ page }) => {
 
 test('settings dialog has no serious accessibility violations', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  expect(await seriousViolations(page, '[role="dialog"]')).toEqual([]);
+});
+
+test('activity sidebar has no serious accessibility violations in dark mode', async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('.cm-content')).toBeVisible();
+  if (!isMobile) await expect(page.getByLabel('Markdown rich text editor')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page.getByRole('complementary', { name: 'Edit' })).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
+});
+
+test('markdown help dialog has no serious accessibility violations', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: 'Markdown syntax help' }).click();
+  await expect(page.getByRole('dialog', { name: 'Markdown help' })).toBeVisible();
   expect(await seriousViolations(page, '[role="dialog"]')).toEqual([]);
 });

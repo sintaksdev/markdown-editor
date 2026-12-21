@@ -20,6 +20,7 @@ type IconName =
   | 'search'
   | 'download'
   | 'upload'
+  | 'folder-open'
   | 'paste'
   | 'plus'
   | 'menu'
@@ -32,7 +33,16 @@ type IconName =
   | 'wand'
   | 'diff'
   | 'outline'
+  | 'history'
+  | 'export'
+  | 'split'
+  | 'eye'
+  | 'convert'
+  | 'printer'
+  | 'help'
   | 'file'
+  | 'documents'
+  | 'edit'
   | 'trash'
   | 'duplicate'
   | 'check'
@@ -150,6 +160,7 @@ const PATHS: Record<IconName, JSX.Element> = {
       <path d="M4 4h16" />
     </>
   ),
+  'folder-open': <path d="M3 18V5h6l2 2h9v4M3 18l3-7h15l-3 7Z" />,
   paste: (
     <>
       <rect x="5" y="4" width="14" height="17" rx="2" />
@@ -161,8 +172,10 @@ const PATHS: Record<IconName, JSX.Element> = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   settings: (
     <>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
+      <path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11" />
+      <circle cx="11" cy="6" r="2" />
+      <circle cx="16" cy="12" r="2" />
+      <circle cx="8" cy="18" r="2" />
     </>
   ),
   sun: (
@@ -202,12 +215,21 @@ const PATHS: Record<IconName, JSX.Element> = {
       <path d="M4 6h16M7 12h13M10 18h10" />
     </>
   ),
+  history: <path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7m2-5v5l4 2" />,
+  export: <path d="M13 4h7v7m0-7-9 9m9 0v7H4V4h7" />,
+  split: <path d="M3 5h18v14H3zM12 5v14" />,
+  eye: <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" /><circle cx="12" cy="12" r="2.5" /></>,
+  convert: <path d="M4 8h16l-4-4M20 16H4l4 4" />,
+  printer: <path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM7 11h1" />,
+  help: <><circle cx="12" cy="12" r="9" /><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 2v.1" /></>,
   file: (
     <>
       <path d="M6 3h8l4 4v14H6z" />
       <path d="M14 3v5h5" />
     </>
   ),
+  documents: <path d="M8 7h9l3 3v11H8zM17 7v4h3M16 3H4v14" />,
+  edit: <path d="m4 16-1 5 5-1L21 7l-4-4zM14 6l4 4" />,
   trash: (
     <>
       <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14" />

@@ -1,12 +1,11 @@
 import { useMemo } from 'preact/hooks';
 import { computeStats, formatNumber } from '../lib/stats';
-import type { DocType, ViewMode } from '../lib/types';
+import type { DocType } from '../lib/types';
 import { t } from '../lib/i18n';
 
 interface StatusBarProps {
   content: string;
   type: DocType;
-  mode: ViewMode;
   saveState: 'saved' | 'saving' | 'dirty' | 'error';
 }
 
@@ -17,13 +16,13 @@ const SAVE_LABEL: Record<StatusBarProps['saveState'], string> = {
   error: 'Storage unavailable',
 };
 
-export default function StatusBar({ content, type, mode, saveState }: StatusBarProps) {
+export default function StatusBar({ content, type, saveState }: StatusBarProps) {
   const stats = useMemo(() => computeStats(content), [content]);
 
   return (
     <footer class="statusbar">
       <span>
-        <span class="statusbar__dot" data-state={saveState} />
+        <span class="statusbar__dot" data-state={saveState} aria-hidden="true" />
         {SAVE_LABEL[saveState]}
       </span>
       <span>
@@ -39,9 +38,7 @@ export default function StatusBar({ content, type, mode, saveState }: StatusBarP
         {stats.readingMinutes} min {t('status.read', 'read')}
       </span>
       <span class="statusbar__spacer" />
-      <span class="statusbar__desktop">{type === 'markdown' ? 'Markdown' : 'HTML'}</span>
-      <span>{mode}</span>
-      <span class="statusbar__desktop">local-only · no upload</span>
+      <span>{type === 'markdown' ? 'Markdown' : 'HTML'}</span>
     </footer>
   );
 }

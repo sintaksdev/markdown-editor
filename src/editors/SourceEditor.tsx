@@ -25,6 +25,7 @@ import { html } from '@codemirror/lang-html';
 import {
   bracketMatching,
   defaultHighlightStyle,
+  HighlightStyle,
   indentOnInput,
   syntaxHighlighting,
 } from '@codemirror/language';
@@ -61,7 +62,7 @@ const theme = EditorView.theme({
     backgroundColor: 'var(--surface)',
     color: 'var(--base-content)',
   },
-  '.cm-scroller': { fontFamily: 'var(--font-mono)' },
+  '.cm-scroller': { fontFamily: 'var(--editor-font)' },
   '.cm-content': { caretColor: 'var(--brand)' },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--brand)' },
   '.cm-selectionBackground, ::selection': {
@@ -89,6 +90,18 @@ const theme = EditorView.theme({
 const selectionTheme = EditorView.theme({
   '.cm-content': { fontSize: 'var(--editor-font-size)' },
 });
+
+// Keep CodeMirror's syntax colors distinguishable against both editor surfaces.
+const sourceHighlightStyle = HighlightStyle.define(
+  defaultHighlightStyle.specs.map((spec) =>
+    typeof spec.color === 'string'
+      ? {
+          ...spec,
+          color: `color-mix(in oklch, ${spec.color} var(--syntax-original-weight), var(--base-content))`,
+        }
+      : spec,
+  ),
+);
 
 const wrapSelection = (view: EditorView, before: string, after = before): boolean => {
   const { from, to } = view.state.selection.main;
@@ -173,7 +186,7 @@ export default function SourceEditor({
       highlightActiveLineGutter(),
       highlightSelectionMatches(),
       search({ top: true }),
-      syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+      syntaxHighlighting(sourceHighlightStyle, { fallback: true }),
       wrapCompartment.current.of(preferences.wordWrap ? EditorView.lineWrapping : []),
       languageCompartment.current.of(languageExtension(type)),
       keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, ...formattingKeymap, indentWithTab]),

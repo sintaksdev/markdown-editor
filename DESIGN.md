@@ -124,8 +124,9 @@ Before shipping any surface change:
 - Tokens are implemented in `src/styles/tokens.css`; components never use raw hex values.
 - This is a tool surface, not a marketing page: no hero, no ornamental badges, no gradient text.
 - Light and dark themes are both first-class and follow the system setting by default.
-- Source editing uses the monospace stack; the interface and rich-text surfaces use Plus Jakarta
-  Sans. Users can switch the editor font to monospace in settings.
+- Plus Jakarta Sans is the default typeface for every surface: interface, source editor, rich-text
+  editor, and preview. Code blocks and inline code stay monospace. Users can switch the editor
+  surfaces to monospace in settings without changing the interface font.
 - Icons are inline SVGs from `src/components/Icon.tsx`, `stroke="currentColor"`, never emoji.
 - Touch targets stay at or above 44 px on mobile; the mode switcher and format bar sit above the
   virtual keyboard.

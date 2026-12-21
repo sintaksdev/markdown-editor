@@ -8,6 +8,7 @@ interface DocSwitcherProps {
   activeId: string | null;
   onSelect: (id: string) => void;
   onNew: (type: DocumentRecord['type']) => void;
+  onOpenWelcomeGuide: () => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
   onRename: (id: string, name: string) => void;
@@ -38,7 +39,10 @@ export default function DocSwitcher(props: DocSwitcherProps) {
       onClose={props.onClose}
       footer={
         <>
-          <button type="button" class="btn" onClick={() => props.onNew('markdown')}>
+          <button type="button" class="btn btn--ghost" onClick={props.onOpenWelcomeGuide}>
+            Open welcome guide
+          </button>
+          <button type="button" class="btn btn--primary" onClick={() => props.onNew('markdown')}>
             New Markdown
           </button>
           <button type="button" class="btn" onClick={() => props.onNew('html')}>
@@ -78,19 +82,19 @@ export default function DocSwitcher(props: DocSwitcherProps) {
               <button
                 type="button"
                 class="btn btn--ghost btn--icon btn--sm"
-                title="Rename"
+                data-tooltip="Rename document"
                 aria-label={`Rename ${doc.name}`}
                 onClick={() => {
                   const next = window.prompt('Document name', doc.name);
                   if (next?.trim()) props.onRename(doc.id, next.trim());
                 }}
               >
-                <Icon name="file" size={14} />
+                <Icon name="edit" size={14} />
               </button>
               <button
                 type="button"
                 class="btn btn--ghost btn--icon btn--sm"
-                title="Duplicate"
+                data-tooltip="Duplicate document"
                 aria-label={`Duplicate ${doc.name}`}
                 onClick={() => props.onDuplicate(doc.id)}
               >
@@ -99,7 +103,7 @@ export default function DocSwitcher(props: DocSwitcherProps) {
               <button
                 type="button"
                 class="btn btn--ghost btn--icon btn--sm"
-                title="Delete"
+                data-tooltip="Delete document"
                 aria-label={`Delete ${doc.name}`}
                 onClick={() => {
                   if (window.confirm(`Delete "${doc.name}"? This cannot be undone.`)) {

@@ -8,7 +8,9 @@
 
   --brand: #0062e1;
   --brand-hover: oklch(0.47 0.2 258);
+  --brand-content: oklch(0.99 0.004 258);
   --brand-soft: oklch(0.95 0.035 258);
+  --brand-text: var(--brand);
   --brand-ring: oklch(0.52 0.21 258 / 0.35);
 
   --base-100: oklch(0.985 0.004 258);
@@ -17,6 +19,7 @@
   --base-300: oklch(0.905 0.012 258);
   --base-content: #14181f;
   --muted-content: oklch(0.48 0.02 260);
+  --syntax-original-weight: 100%;
 
   --surface: var(--base-100);
   --surface-raised: oklch(0.995 0.002 258);
@@ -28,10 +31,13 @@
   --success: oklch(0.6 0.15 155);
   --warning: oklch(0.7 0.15 75);
 
-  --font-ui: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system,
-    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui,
+    -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-ui: var(--font-sans);
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas,
     'Liberation Mono', monospace;
+  /* Plus Jakarta Sans is the default for every editor surface; code stays monospace. */
+  --editor-font: var(--font-sans);
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -59,7 +65,9 @@
 
   --brand: #3b82f6;
   --brand-hover: #60a5fa;
+  --brand-content: #14181f;
   --brand-soft: oklch(0.3 0.06 258);
+  --brand-text: oklch(0.82 0.11 258);
   --brand-ring: oklch(0.65 0.18 258 / 0.45);
 
   --base-100: oklch(0.17 0.012 258);
@@ -68,6 +76,7 @@
   --base-300: oklch(0.29 0.018 258);
   --base-content: oklch(0.97 0.006 258);
   --muted-content: oklch(0.72 0.015 258);
+  --syntax-original-weight: 35%;
 
   --surface: var(--base-100);
   --surface-raised: var(--base-150);

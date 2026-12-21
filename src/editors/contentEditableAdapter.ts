@@ -144,6 +144,9 @@ export const createContentEditableAdapter = (): HtmlEditorAdapter => {
       }
 
       switch (command) {
+        case 'strike':
+          document.execCommand('strikeThrough');
+          break;
         case 'bullet':
           document.execCommand('insertUnorderedList');
           break;
