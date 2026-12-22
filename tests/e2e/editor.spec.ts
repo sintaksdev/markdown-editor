@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openMenu, openSection } from './helpers';
 
 const SAMPLE = `# E2E Title
 
@@ -47,18 +48,27 @@ test('edits markdown, renders preview and survives a reload', async ({ page }) =
   await expect(page.locator('.cm-content')).toContainText('const answer = 42;');
 });
 
-test('downloads a copy from the Export menu', async ({ page }) => {
+test('downloads a copy from the Export menu', async ({ page, isMobile }) => {
   await page.goto('/');
   await replaceSource(page, '# Download me\n');
 
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export file', exact: true }).click();
-  await page.getByRole('button', { name: 'Download copy (.md)' }).click();
+  if (isMobile) {
+    await openSection(page, 'Export');
+    await page.getByRole('button', { name: 'Download copy' }).click();
+  } else {
+    await page.getByRole('button', { name: 'Export file', exact: true }).click();
+    await page.getByRole('button', { name: 'Download copy (.md)' }).click();
+  }
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.md$/);
 });
 
-test('offers format choices in the Export menu and closes on Escape', async ({ page }) => {
+test('offers format choices in the Export menu and closes on Escape', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'the toolbar Export menu is desktop only');
   await page.goto('/');
   const trigger = page.getByRole('button', { name: 'Export file', exact: true });
   await trigger.click();
@@ -124,7 +134,7 @@ test('cleans AI output from the Edit section', async ({ page }) => {
   await page.goto('/');
   await replaceSource(page, 'Sure! Here is the document:\n\n### Title\n\n- one\n    - two\n');
 
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await openSection(page, 'Edit');
   await page.getByRole('button', { name: 'Clean AI output' }).click();
   await expect(page.getByRole('dialog', { name: 'Clean AI output' })).toBeVisible();
   await page.getByRole('button', { name: 'Apply changes' }).click();
@@ -133,7 +143,8 @@ test('cleans AI output from the Edit section', async ({ page }) => {
   await expect(page.locator('.cm-content')).not.toContainText('Sure!');
 });
 
-test('uses activity sections with the keyboard and restores focus', async ({ page }) => {
+test('uses activity sections with the keyboard and restores focus', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'keyboard rail navigation is desktop only');
   await page.goto('/');
   const exportSection = page.getByRole('button', { name: 'Export', exact: true });
   await exportSection.focus();
@@ -153,7 +164,11 @@ test('uses activity sections with the keyboard and restores focus', async ({ pag
   await expect(settings).toBeFocused();
 });
 
-test('explains a toolbar action on keyboard focus and dismisses the tooltip', async ({ page }) => {
+test('explains a toolbar action on keyboard focus and dismisses the tooltip', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'tooltips are for pointer and keyboard users on desktop');
   await page.goto('/');
   await expect(page.locator('.cm-content')).toBeVisible();
   // Tab through the toolbar until New is focused; the exact stop count depends
@@ -170,7 +185,8 @@ test('explains a toolbar action on keyboard focus and dismisses the tooltip', as
   await expect(tooltip).toBeHidden();
 });
 
-test('shows action hints on mouse hover without activating them', async ({ page }) => {
+test('shows action hints on mouse hover without activating them', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'hover hints are desktop only');
   await page.goto('/');
   const open = page.getByRole('button', { name: 'Open', exact: true });
   await open.hover();
@@ -185,11 +201,10 @@ test('shows action hints on mouse hover without activating them', async ({ page 
 test('opens the welcome guide without overwriting an edited copy', async ({ page }) => {
   await page.goto('/');
   await replaceSource(page, '# My edited welcome');
-  const files = page.getByRole('button', { name: 'Files', exact: true });
-  await files.click();
+  await openSection(page, 'Files');
   await page.getByRole('button', { name: 'Open welcome guide' }).click();
   await expect(page.locator('.cm-content')).toContainText('Welcome to Sintaks.dev Markdown Editor');
-  if ((await files.getAttribute('aria-expanded')) === 'false') await files.click();
+  await openSection(page, 'Files');
   await page.getByRole('button', { name: 'Manage documents' }).click();
   await expect(page.getByRole('dialog', { name: 'Documents' }).locator('.doc-item')).toHaveCount(2);
   await page.getByRole('button', { name: 'New Markdown', exact: true }).click();
@@ -225,7 +240,7 @@ test('looks up and inserts Markdown syntax from the helper', async ({ page }) =>
   await source.click();
   await page.keyboard.press('ControlOrMeta+End');
 
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await openSection(page, 'Edit');
   await page.getByRole('button', { name: 'Markdown syntax help' }).click();
   const dialog = page.getByRole('dialog', { name: 'Markdown help' });
   await expect(dialog).toBeVisible();
@@ -236,6 +251,7 @@ test('looks up and inserts Markdown syntax from the helper', async ({ page }) =>
   await expect(dialog).toBeHidden();
   await expect(source).toContainText('| Column | Column |');
 
+  await openSection(page, 'Edit');
   await page.getByRole('button', { name: 'Markdown syntax help' }).click();
   await page
     .getByRole('dialog', { name: 'Markdown help' })
@@ -253,18 +269,21 @@ test('looks up and inserts Markdown syntax from the helper', async ({ page }) =>
 
 test('hides the Markdown helper for HTML documents', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await openSection(page, 'Edit');
   const panel = page.locator('#activity-panel');
   await expect(panel.getByRole('button', { name: 'Markdown syntax help' })).toBeVisible();
-  await page.getByRole('button', { name: 'Files', exact: true }).click();
+  await openSection(page, 'Files');
   await page.getByRole('button', { name: 'New HTML document' }).click();
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await openSection(page, 'Edit');
   await expect(panel.getByRole('button', { name: 'Markdown syntax help' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Syntax help', exact: true })).toHaveCount(0);
 });
 
-test('shows the generated logo lockup with the product line under the wordmark', async ({ page }) => {
+test('shows the generated logo lockup with the product line under the wordmark', async ({
+  page,
+}) => {
   await page.goto('/');
+  await openMenu(page);
   const brand = page.getByRole('img', { name: 'Sintaks.dev Markdown Editor' }).first();
   await expect(brand).toBeVisible();
   const lockup = page.locator('.logo--full svg');
@@ -297,6 +316,7 @@ test('serves the sintaks.dev favicon and links it from the document', async ({ p
 test('offers donation links that open in a new tab', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.cm-content')).toBeVisible();
+  await openMenu(page);
   await page.getByRole('button', { name: 'Support this project' }).click();
   const dialog = page.getByRole('dialog', { name: 'Support this project' });
   await expect(dialog).toBeVisible();
@@ -350,16 +370,29 @@ test('lists the editor shortcuts and leaves browser keys alone', async ({ page }
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('runs app shortcuts that avoid browser keys', async ({ page }) => {
+test('runs app shortcuts that avoid browser keys', async ({ page, isMobile }) => {
   await page.goto('/');
   await expect(page.locator('.cm-content')).toBeVisible();
   await page.keyboard.press('Alt+Shift+N');
   await expect(page.locator('.doc-name')).toHaveValue('untitled.md');
 
   await page.keyboard.press('Alt+Shift+E');
-  await expect(page.getByRole('group', { name: 'Export options' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('group', { name: 'Export options' })).toBeHidden();
+  if (isMobile) {
+    await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await expect(page.getByRole('button', { name: 'Close menu' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  } else {
+    await expect(page.getByRole('group', { name: 'Export options' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('group', { name: 'Export options' })).toBeHidden();
+  }
 
   await page.keyboard.press('Alt+Shift+M');
   await expect(page.getByRole('dialog', { name: 'Markdown help' })).toBeVisible();
@@ -390,6 +423,7 @@ test('uses Plus Jakarta Sans by default and keeps monospace as an option', async
   expect(sourceFont).toContain('Plus Jakarta Sans');
   await expect(page.locator('.toolbar')).toHaveCSS('font-family', /Plus Jakarta Sans/);
 
+  await openMenu(page);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Editor font').selectOption('mono');
   await page.getByRole('button', { name: 'Done' }).click();

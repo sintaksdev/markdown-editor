@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openMenu } from './helpers';
 
 const replaceSource = async (page: Page, value: string) => {
   const source = page.locator('.cm-content');
@@ -52,14 +53,18 @@ test('renders embedded images and data urls', async ({ page }) => {
 test('switches between light and dark themes', async ({ page }) => {
   await page.goto('/');
   const root = page.locator('html');
-  const toggle = page.getByRole('button', { name: 'Switch light or dark theme' });
+  const toggle = page
+    .getByRole('button', { name: 'Switch light or dark theme' })
+    .or(page.getByRole('button', { name: /^Theme:/ }));
 
+  await openMenu(page);
   await toggle.click();
   await expect(root).toHaveAttribute('data-theme', 'dark');
 
   await page.reload();
   await expect(root).toHaveAttribute('data-theme', 'dark');
 
+  await openMenu(page);
   await toggle.click();
   await expect(root).toHaveAttribute('data-theme', 'light');
 });

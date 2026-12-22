@@ -73,7 +73,16 @@ import { requestPersistentStorage } from './state/storage';
 import { usePwa } from './state/pwa';
 
 type Panel =
-  'docs' | 'settings' | 'cleanup' | 'diff' | 'outline' | 'history' | 'help' | 'shortcuts' | 'donate' | null;
+  | 'docs'
+  | 'settings'
+  | 'cleanup'
+  | 'diff'
+  | 'outline'
+  | 'history'
+  | 'help'
+  | 'shortcuts'
+  | 'donate'
+  | null;
 
 interface RichEditorProps {
   docId: string;
@@ -118,6 +127,7 @@ export default function App() {
   } | null>(null);
   const [allowRemoteMedia, setAllowRemoteMedia] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const contentOrigin = useRef<ContentOrigin>('external');
 
   const sourceController = useRef<EditorController | null>(null);
@@ -598,7 +608,8 @@ export default function App() {
         notify('New Markdown document');
         break;
       case 'export':
-        setExportOpen(true);
+        if (isDesktop) setExportOpen(true);
+        else setMenuOpen(true);
         break;
       case 'find':
         sourceController.current?.openSearch();
@@ -708,6 +719,8 @@ export default function App() {
         onToggleTheme={cycleTheme}
         onInstall={pwa.install}
         onDonate={() => setPanel('donate')}
+        menuOpen={menuOpen}
+        onMenuToggle={() => setMenuOpen((open) => !open)}
       />
       <Workbench
         doc={doc}
@@ -730,6 +743,15 @@ export default function App() {
         onInstall={pwa.install}
         canInstall={pwa.canInstall}
         hasFileHandle={fileHandle !== null}
+        theme={prefs.theme}
+        menuOpen={menuOpen && !isDesktop}
+        onMenuClose={() => setMenuOpen(false)}
+        onNew={() => newDocument('markdown')}
+        onOpen={() => void handleOpen()}
+        onPasteAtCursor={(kind) => void handlePasteAtCursor(kind)}
+        onPasteNew={() => void handlePaste()}
+        onToggleTheme={cycleTheme}
+        onDonate={() => setPanel('donate')}
       >
         <main class="workspace" data-layout={isDesktop && mode === 'split' ? 'split' : 'single'}>
           {showSource ? (

@@ -4,6 +4,8 @@ import mark from '../assets/sintaks-mark.svg?raw';
 interface LogoProps {
   /** Height of the full lockup in pixels; the mark alone is a square. */
   height?: number;
+  /** `auto` swaps to the mark on very narrow screens; the others render one asset. */
+  variant?: 'auto' | 'full' | 'mark';
 }
 
 /**
@@ -15,23 +17,27 @@ interface LogoProps {
  * Very narrow screens get the mark alone, because the stacked lockup would
  * squeeze the document name.
  */
-export default function Logo({ height = 34 }: LogoProps) {
+export default function Logo({ height = 34, variant = 'auto' }: LogoProps) {
   return (
     <>
-      <span
-        class="logo logo--full"
-        role="img"
-        aria-label="Sintaks.dev Markdown Editor"
-        style={{ height: `${height}px` }}
-        dangerouslySetInnerHTML={{ __html: logo }}
-      />
-      <span
-        class="logo logo--mark"
-        role="img"
-        aria-label="Sintaks.dev Markdown Editor"
-        style={{ height: `${height}px` }}
-        dangerouslySetInnerHTML={{ __html: mark }}
-      />
+      {variant !== 'mark' ? (
+        <span
+          class="logo logo--full"
+          role="img"
+          aria-label="Sintaks.dev Markdown Editor"
+          style={{ height: `${height}px` }}
+          dangerouslySetInnerHTML={{ __html: logo }}
+        />
+      ) : null}
+      {variant !== 'full' ? (
+        <span
+          class="logo logo--mark"
+          role="img"
+          aria-label="Sintaks.dev Markdown Editor"
+          style={{ height: `${height}px` }}
+          dangerouslySetInnerHTML={{ __html: mark }}
+        />
+      ) : null}
     </>
   );
 }

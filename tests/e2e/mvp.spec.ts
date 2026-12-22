@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openSection, openMenu } from './helpers';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
@@ -13,20 +14,19 @@ test('copies the document as Markdown, rich HTML and plain text', async ({ page 
   await page.goto('/');
   await replaceSource(page, '# Copy me\n\nSome **bold** text.');
 
-  await page
-    .getByRole('navigation', { name: 'Editor sections' })
-    .getByRole('button', { name: 'Export' })
-    .click();
+  await openSection(page, 'Export');
   await page.getByRole('button', { name: 'Copy as Markdown' }).click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toContain('# Copy me');
 
+  await openSection(page, 'Export');
   await page.getByRole('button', { name: 'Copy as plain text' }).click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toContain('Some bold text.');
 
+  await openSection(page, 'Export');
   await page.getByRole('button', { name: 'Copy as rich HTML' }).click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
@@ -69,6 +69,7 @@ test('switches the preview to full width from settings', async ({ page }) => {
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
   await expect(page.locator('.preview')).not.toHaveClass(/preview--full/);
 
+  await openMenu(page);
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByLabel('Preview width').selectOption('full');
   await page.getByRole('button', { name: 'Done' }).click();

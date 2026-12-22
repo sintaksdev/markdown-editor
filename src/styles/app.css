@@ -289,46 +289,45 @@ textarea {
 }
 
 @media (max-width: 1023px) {
-  .toolbar {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    grid-template-rows: auto auto;
-    height: auto;
-    padding: 0 var(--space-2) var(--space-1);
-  }
-
-  .toolbar__install {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: center;
-  }
-
-  .toolbar__identity {
-    grid-column: 1;
-    grid-row: 1;
-    height: 44px;
-  }
-
-  .toolbar__theme {
-    grid-column: 3;
-    grid-row: 1;
-    align-self: center;
-  }
-
-  .toolbar__controls {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
-
-  .toolbar__spacer {
-    flex: 1;
-  }
-
   .toolbar__type {
     display: none;
   }
+}
+
+/* Phone header: menu toggle, name and the view switcher on a single row. */
+.toolbar--mobile {
+  height: 48px;
+  gap: 6px;
+  padding: 0 6px;
+}
+
+.toolbar--mobile .doc-name {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  font-size: 15px;
+}
+
+.toolbar--mobile .logo {
+  display: block;
+}
+
+.toolbar--mobile .segmented {
+  flex: none;
+}
+
+.toolbar--mobile .segmented button {
+  min-height: 36px;
+  padding: 0 10px;
+}
+
+.toolbar--mobile .segmented__label {
+  display: none;
+}
+
+.toolbar--mobile .segmented svg {
+  width: 18px;
+  height: 18px;
 }
 
 .toolbar__history {
@@ -348,10 +347,6 @@ textarea {
 
   .toolbar .btn {
     padding: 0 8px;
-  }
-
-  .doc-name {
-    width: clamp(72px, 26vw, 130px);
   }
 }
 
@@ -1438,43 +1433,17 @@ input[type='checkbox'] {
 /* ---------- Responsive ---------- */
 
 @media (max-width: 899px) {
-  .toolbar__type,
   .statusbar__desktop {
     display: none;
   }
 
-  .toolbar__doc {
-    flex: 1;
-  }
-
-  .doc-name {
-    width: 100%;
-    font-size: 16px;
-  }
-
-  .toolbar__brand {
-    margin-right: 0;
-  }
-
-  .toolbar__controls {
-    gap: 4px;
-  }
-
-  .toolbar__actions .btn {
-    padding-inline: 6px;
-  }
-
-  .toolbar__modes .segmented {
-    display: flex;
-  }
-
-  .toolbar__modes button {
-    flex: 1;
-  }
-
   .btn,
-  .toolbar__modes button {
+  .toolbar--mobile .segmented button {
     min-height: 44px;
+  }
+
+  .toolbar--mobile .segmented button {
+    min-height: 36px;
   }
 
   .btn--icon,
@@ -1486,45 +1455,8 @@ input[type='checkbox'] {
     min-height: 44px;
   }
 
-  .workbench,
-  .workbench__activity {
-    flex-direction: column;
-  }
-
-  .workbench__activity {
-    max-height: 58%;
-  }
-
-  .activity-rail {
-    flex-direction: row;
-    flex: none;
-    width: auto;
-    padding: 2px var(--space-2);
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .activity-tab {
-    flex: 1;
-    flex-direction: row;
-    gap: 4px;
-    margin-top: 0;
-  }
-
-  .activity-tab svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  .activity-panel {
-    width: auto;
-    max-height: 270px;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .activity-panel__body {
-    overscroll-behavior: contain;
+  .workbench {
+    position: relative;
   }
 
   .statusbar {
@@ -1537,23 +1469,85 @@ input[type='checkbox'] {
   }
 }
 
+/* Slide-in menu that holds every action the phone header leaves out. */
+.drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: oklch(0.2 0.02 260 / 0.42);
+}
+
+.drawer {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  width: min(300px, 86vw);
+  background: var(--surface-raised);
+  border-right: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  animation: drawer-in 180ms var(--ease-out-quart);
+}
+
+.drawer[hidden] {
+  display: none;
+}
+
+.drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  padding: 6px 6px 6px var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.drawer__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-2);
+}
+
+.drawer__sep {
+  height: 1px;
+  margin: var(--space-2) 0;
+  background: var(--border);
+}
+
+.drawer__toggle {
+  gap: var(--space-2);
+}
+
+.drawer__toggle span {
+  flex: 1;
+}
+
+.drawer__toggle[aria-expanded='true'] {
+  background: var(--base-200);
+}
+
+.drawer__toggle[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+
+.drawer__section {
+  padding: 2px 0 var(--space-2) var(--space-3);
+  margin-left: var(--space-3);
+  border-left: 1px solid var(--border);
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
 @media (max-width: 360px) {
-  .logo--full {
-    display: none;
-  }
-
-  .logo--mark {
-    display: block;
-  }
-
-  .toolbar__actions .btn {
-    padding-inline: 4px;
-    gap: 4px;
-  }
-
-  .toolbar__actions .btn > svg {
-    width: 14px;
-    height: 14px;
+  .toolbar--mobile .doc-name {
+    font-size: 14px;
   }
 }
 
@@ -1569,6 +1563,8 @@ input[type='checkbox'] {
 @media print {
   .toolbar,
   .workbench__activity,
+  .drawer,
+  .drawer-backdrop,
   .editor-tooltip,
   .statusbar,
   .formatbar,
