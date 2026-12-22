@@ -144,6 +144,7 @@ export const MermaidBlock = Node.create<{ onEdit?: (target: EditMermaidTarget) =
       editBtn.type = 'button';
       editBtn.className = 'wysiwyg-embed__edit';
       editBtn.textContent = 'Edit';
+      editBtn.setAttribute('aria-label', 'Edit Mermaid diagram');
 
       const triggerEdit = (event: MouseEvent) => {
         event.preventDefault();
@@ -369,6 +370,7 @@ export const MathBlock = Node.create<{ onEdit?: (target: EditMathTarget) => void
       editBtn.type = 'button';
       editBtn.className = 'wysiwyg-embed__edit';
       editBtn.textContent = 'Edit';
+      editBtn.setAttribute('aria-label', 'Edit KaTeX math');
 
       const triggerEdit = (event: MouseEvent) => {
         event.preventDefault();

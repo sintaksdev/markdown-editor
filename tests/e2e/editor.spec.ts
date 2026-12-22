@@ -286,18 +286,23 @@ test('shows the generated logo lockup with the product line under the wordmark',
   await expect(brand).toBeVisible();
   const lockup = page.locator('.logo--full svg');
   await expect(lockup).toHaveCount(1);
-  await expect(lockup.locator('text')).toHaveText(['Sintaks', '.dev', 'markdown editor']);
-  await expect(lockup).toHaveAttribute('viewBox', '0 0 324 80');
+  await expect(lockup.locator('text')).toHaveText(['Markdown.ai.id', 'by Sintaks.dev']);
+  await expect(lockup).toHaveAttribute('viewBox', '0 0 372 80');
   const wordmark = await lockup
-    .locator('text', { hasText: 'Sintaks' })
-    .evaluate((node) => (node as SVGGraphicsElement).getBBox().width);
-  expect(wordmark).toBeGreaterThan(140);
-  expect(wordmark).toBeLessThan(150);
-  const productLine = await lockup
-    .locator('text', { hasText: 'markdown editor' })
-    .evaluate((node) => (node as SVGGraphicsElement).getBBox().width);
-  expect(productLine).toBeGreaterThan(210);
-  expect(productLine).toBeLessThan(222);
+    .locator('text', { hasText: 'Markdown.ai.id' })
+    .evaluate((node) => {
+      const box = (node as SVGGraphicsElement).getBBox();
+      return { x: box.x, y: box.y, width: box.width, height: box.height };
+    });
+  const byline = await lockup
+    .locator('text', { hasText: 'by Sintaks.dev' })
+    .evaluate((node) => {
+      const box = (node as SVGGraphicsElement).getBBox();
+      return { x: box.x, y: box.y, width: box.width, height: box.height };
+    });
+  expect(wordmark.width).toBeGreaterThan(200);
+  expect(byline.y).toBeGreaterThan(wordmark.y + wordmark.height * 0.5);
+  expect(byline.x + byline.width).toBeGreaterThan(wordmark.x + wordmark.width * 0.6);
 });
 
 test('serves the sintaks.dev favicon and links it from the document', async ({ page, request }) => {
