@@ -10,6 +10,12 @@ export default function EditorTooltip() {
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Escape dismisses the tooltip. Closing the activity panel with Escape
+    // synchronously restores focus to its rail trigger inside the same
+    // keypress, and that focusin would re-show a tooltip right after the
+    // dismissal. Suppress focus-triggered tooltips until the next genuine
+    // keypress or pointer movement instead of racing the focus restoration.
+    let suppressFocus = false;
     const show = (target: HTMLElement, delay: number) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
@@ -25,6 +31,7 @@ export default function EditorTooltip() {
       target instanceof Node && bubble.current?.contains(target);
     const over = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') return;
+      suppressFocus = false;
       if (containsBubble(event.target)) {
         clearTimeout(timer);
         return;
@@ -46,6 +53,7 @@ export default function EditorTooltip() {
       }
     };
     const focus = (event: FocusEvent) => {
+      if (suppressFocus) return;
       const target = targetOf(event.target);
       if (target?.matches(':focus-visible')) show(target, 0);
     };
@@ -53,8 +61,15 @@ export default function EditorTooltip() {
       if (targetOf(event.target)) dismiss();
     };
     const hide = () => dismiss();
+    // Capture phase, so suppression is already active when the panel's
+    // bubble-phase Escape handler restores focus within the same keypress.
     const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') dismiss();
+      if (event.key === 'Escape') {
+        suppressFocus = true;
+        dismiss();
+      } else {
+        suppressFocus = false;
+      }
     };
 
     document.addEventListener('pointerover', over);
