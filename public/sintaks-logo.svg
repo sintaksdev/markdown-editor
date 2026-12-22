@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 80" width="324" height="80" role="img" aria-labelledby="sintaks-logo-title">
-  <title id="sintaks-logo-title">Sintaks.dev Markdown Editor</title>
-  <g transform="translate(4 4) scale(0.875)">
-    <rect width="64" height="64" rx="12" fill="#0052be"/>
-    <g fill="none" stroke="#fdfdfe" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M27 22 17 32 27 42"/>
-      <path d="M31 42 35 22"/>
-      <path d="M37 22 47 32 37 42"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 372 80" width="372" height="80" role="img" aria-labelledby="md-logo-title">
+  <title id="md-logo-title">Markdown.ai.id by Sintaks.dev</title>
+  <g transform="translate(4 8) scale(0.95)">
+    <rect width="64" height="64" rx="14" fill="#0052be"/>
+    <g fill="none" stroke="#fdfdfe" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M13.2 23 11.6 41"/>
+      <path d="M18.6 23 17 41"/>
+      <path d="M9 28.5H21.2"/>
+      <path d="M8.8 35.5H21"/>
+      <path d="M26 41V23l6.5 10L39 23v18"/>
+      <path d="M44.5 23h4c3.9 0 6.5 3.7 6.5 9s-2.6 9-6.5 9h-4Z"/>
     </g>
   </g>
-  <g font-family="'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, Arial, sans-serif" font-size="40" font-weight="800" letter-spacing="-2">
-    <text x="72" y="45" fill="#14181f" textLength="144" lengthAdjust="spacingAndGlyphs">Sintaks</text>
-    <text x="216" y="45" fill="#0052be">.dev</text>
-  </g>
-  <text x="72" y="70" font-family="'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, Arial, sans-serif" font-size="19" font-weight="600" letter-spacing="1.5" fill="#5b6472" textLength="216" lengthAdjust="spacingAndGlyphs">markdown editor</text>
+  <text x="78" y="42" font-family="'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, Arial, sans-serif" font-size="36" font-weight="800" letter-spacing="-1.4" fill="#14181f">Markdown<tspan fill="#0052be">.ai.id</tspan></text>
+  <text x="358" y="64" text-anchor="end" font-family="'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="0.2" fill="#5b6472">by <tspan fill="#14181f">Sintaks</tspan><tspan fill="#0052be">.dev</tspan></text>
 </svg>

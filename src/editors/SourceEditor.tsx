@@ -148,6 +148,46 @@ const insertLink = (view: EditorView): boolean => {
   return true;
 };
 
+const prefixLines = (view: EditorView, prefix: string): boolean => {
+  const { from, to } = view.state.selection.main;
+  const startLine = view.state.doc.lineAt(from);
+  const endLine = view.state.doc.lineAt(to);
+  const text = view.state.doc.sliceString(startLine.from, endLine.to);
+  const next = text
+    .split('\n')
+    .map((line) => (line.startsWith(prefix) ? line.slice(prefix.length) : `${prefix}${line}`))
+    .join('\n');
+  view.dispatch({
+    changes: { from: startLine.from, to: endLine.to, insert: next },
+    selection: { anchor: startLine.from, head: startLine.from + next.length },
+  });
+  return true;
+};
+
+const insertBlock = (view: EditorView, snippet: string): boolean => {
+  const { from, to } = view.state.selection.main;
+  const prefix = from > 0 && view.state.doc.sliceString(from - 1, from) !== '\n' ? '\n\n' : '';
+  const text = `${prefix}${snippet}\n`;
+  view.dispatch({
+    changes: { from, to, insert: text },
+    selection: { anchor: from + text.length },
+  });
+  return true;
+};
+
+const wrapCodeBlock = (view: EditorView): boolean => {
+  const { from, to } = view.state.selection.main;
+  const selected = view.state.doc.sliceString(from, to);
+  const insert = selected ? `\`\`\`\n${selected}\n\`\`\`\n` : '```\ncode\n```\n';
+  view.dispatch({
+    changes: { from, to, insert },
+    selection: selected
+      ? { anchor: from, head: from + insert.length }
+      : { anchor: from + 4, head: from + 8 },
+  });
+  return true;
+};
+
 const formattingKeymap = [
   { key: 'Mod-b', run: (view: EditorView) => wrapSelection(view, '**') },
   { key: 'Mod-i', run: (view: EditorView) => wrapSelection(view, '*') },
@@ -270,6 +310,17 @@ export default function SourceEditor({
         else if (command === 'strike') wrapSelection(view, '~~');
         else if (command === 'code') wrapSelection(view, '`');
         else if (command === 'link') insertLink(view);
+        else if (command === 'h1') prefixLines(view, '# ');
+        else if (command === 'h2') prefixLines(view, '## ');
+        else if (command === 'h3') prefixLines(view, '### ');
+        else if (command === 'quote') prefixLines(view, '> ');
+        else if (command === 'bullet') prefixLines(view, '- ');
+        else if (command === 'ordered') prefixLines(view, '1. ');
+        else if (command === 'task') prefixLines(view, '- [ ] ');
+        else if (command === 'codeblock') wrapCodeBlock(view);
+        else if (command === 'table')
+          insertBlock(view, '| Column | Column |\n| --- | --- |\n| Text | Text |');
+        else if (command === 'rule') insertBlock(view, '---');
         view.focus();
       },
     };

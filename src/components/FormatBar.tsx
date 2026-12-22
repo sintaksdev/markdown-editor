@@ -14,6 +14,11 @@ interface ButtonSpec {
   text?: string;
 }
 
+const GROUP_HISTORY: ButtonSpec[] = [
+  { command: 'undo', label: 'Undo', icon: 'undo' },
+  { command: 'redo', label: 'Redo', icon: 'redo' },
+];
+
 const GROUP_HEADINGS: ButtonSpec[] = [
   { command: 'h1', label: 'Heading 1', text: 'H1' },
   { command: 'h2', label: 'Heading 2', text: 'H2' },
@@ -41,13 +46,16 @@ const GROUP_BLOCKS: ButtonSpec[] = [
 const GROUP_MISC: ButtonSpec[] = [
   { command: 'image', label: 'Insert image or media', icon: 'image' },
   { command: 'link', label: 'Add or edit link', icon: 'link' },
+  { command: 'math', label: 'Insert math (KaTeX)', icon: 'math' },
+  { command: 'diagram', label: 'Insert Mermaid diagram', icon: 'diagram' },
 ];
-
 
 export default function FormatBar({ isActive, onCommand, html = false }: FormatBarProps) {
   const renderButton = (spec: ButtonSpec) => {
-    if (html && (spec.command === 'task' || spec.command === 'code')) return null;
+    if (html && (spec.command === 'task' || spec.command === 'code' || spec.command === 'math' || spec.command === 'diagram'))
+      return null;
     const label = html && spec.command === 'image' ? 'Insert image by URL' : spec.label;
+    const history = spec.command === 'undo' || spec.command === 'redo';
     const active =
       spec.command === 'h1' || spec.command === 'h2' || spec.command === 'h3'
         ? isActive('heading', spec.command)
@@ -61,7 +69,8 @@ export default function FormatBar({ isActive, onCommand, html = false }: FormatB
         data-tooltip={label}
         aria-label={label}
         aria-pressed={
-          ['table', 'image', 'rule'].includes(spec.command) ||
+          history ||
+          ['table', 'image', 'rule', 'math', 'diagram'].includes(spec.command) ||
           (html && spec.command === 'link')
             ? undefined
             : active
@@ -80,6 +89,8 @@ export default function FormatBar({ isActive, onCommand, html = false }: FormatB
 
   return (
     <div class="formatbar" role="group" aria-label="Text formatting">
+      {GROUP_HISTORY.map(renderButton)}
+      <span class="formatbar__sep" />
       {GROUP_INLINE.map(renderButton)}
       <span class="formatbar__sep" />
       {GROUP_HEADINGS.map(renderButton)}

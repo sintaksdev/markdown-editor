@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentType } from 'preact';
 import Toolbar from './components/Toolbar';
 import SourceBar from './components/SourceBar';
-import Workbench from './components/Workbench';
+import Workbench, { type Section } from './components/Workbench';
 import EditorTooltip from './components/EditorTooltip';
 import StatusBar from './components/StatusBar';
 import DropZone from './components/DropZone';
@@ -13,6 +13,9 @@ import CleanupModal from './components/CleanupModal';
 import DiffPanel from './components/DiffPanel';
 import OutlineModal from './components/OutlineModal';
 import MarkdownHelp from './components/MarkdownHelp';
+import MathModal from './components/MathModal';
+import MermaidModal from './components/MermaidModal';
+import EditorContextMenu, { type ContextMenuState } from './components/EditorContextMenu';
 import DonateDialog from './components/DonateDialog';
 import ShortcutsDialog from './components/ShortcutsDialog';
 import HistoryModal from './components/HistoryModal';
@@ -82,6 +85,8 @@ type Panel =
   | 'help'
   | 'shortcuts'
   | 'donate'
+  | 'math'
+  | 'mermaid'
   | null;
 
 interface RichEditorProps {
@@ -126,8 +131,11 @@ export default function App() {
     content: string;
   } | null>(null);
   const [allowRemoteMedia, setAllowRemoteMedia] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
+  const [sectionRequest, setSectionRequest] = useState<{ section: Section; n: number } | null>(
+    null,
+  );
   const [menuOpen, setMenuOpen] = useState(false);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const contentOrigin = useRef<ContentOrigin>('external');
 
   const sourceController = useRef<EditorController | null>(null);
@@ -330,12 +338,6 @@ export default function App() {
     if (lastPane.current === 'rich' && showRich) return 'rich';
     if (lastPane.current === 'source' && showSource) return 'source';
     return showSource ? 'source' : showRich ? 'rich' : null;
-  };
-
-  const runHistory = (command: 'undo' | 'redo') => {
-    const target = editorTarget();
-    const controller = target === 'rich' ? richController.current : sourceController.current;
-    controller?.runCommand?.(command);
   };
 
   const handlePasteAtCursor = async (kind: 'rich' | 'plain') => {
@@ -590,8 +592,49 @@ export default function App() {
       notify('Inserted snippet at the cursor');
       return;
     }
+    if (showRich && richController.current?.insertText) {
+      richController.current.insertText(snippet);
+      notify('Inserted snippet at the cursor');
+      return;
+    }
     applyExternalContent(`${current.content.trimEnd()}\n\n${snippet.trimEnd()}\n`);
     notify('Added snippet at the end of the document');
+  };
+
+  const openContextMenu = (pane: 'source' | 'rich') => (event: MouseEvent) => {
+    event.preventDefault();
+    lastPane.current = pane;
+    const selection = window.getSelection()?.toString() ?? '';
+    setContextMenu({
+      x: event.clientX,
+      y: event.clientY,
+      pane,
+      hasSelection: selection.length > 0,
+    });
+  };
+
+  const runContextCommand = (command: string) => {
+    const target = contextMenu?.pane ?? editorTarget();
+    if (target === 'rich') richController.current?.runCommand?.(command);
+    else if (target === 'source') sourceController.current?.runCommand?.(command);
+  };
+
+  const openMathHelper = () => {
+    const target = contextMenu?.pane ?? editorTarget();
+    if (target === 'rich' && doc?.type === 'markdown' && richController.current?.runCommand) {
+      richController.current.runCommand('math');
+      return;
+    }
+    setPanel('math');
+  };
+
+  const openMermaidHelper = () => {
+    const target = contextMenu?.pane ?? editorTarget();
+    if (target === 'rich' && doc?.type === 'markdown' && richController.current?.runCommand) {
+      richController.current.runCommand('diagram');
+      return;
+    }
+    setPanel('mermaid');
   };
 
   const runShortcut = (id: string) => {
@@ -608,8 +651,8 @@ export default function App() {
         notify('New Markdown document');
         break;
       case 'export':
-        if (isDesktop) setExportOpen(true);
-        else setMenuOpen(true);
+        setSectionRequest((previous) => ({ section: 'export', n: (previous?.n ?? 0) + 1 }));
+        if (!isDesktop) setMenuOpen(true);
         break;
       case 'find':
         sourceController.current?.openSearch();
@@ -700,25 +743,8 @@ export default function App() {
         doc={doc}
         mode={mode}
         isDesktop={isDesktop}
-        theme={prefs.theme}
-        canEdit={mode !== 'preview'}
-        canInstall={pwa.canInstall}
         onModeChange={(next) => setModeForViewport(next, isDesktop)}
         onRename={(name) => renameDocument(doc.id, name)}
-        onNew={() => newDocument('markdown')}
-        onOpen={() => void handleOpen()}
-        onPasteAtCursor={(kind) => void handlePasteAtCursor(kind)}
-        onPasteNew={() => void handlePaste()}
-        onUndo={() => runHistory('undo')}
-        onRedo={() => runHistory('redo')}
-        onDownload={handleDownload}
-        onExportHtml={() => void handleExportHtml()}
-        onPrint={handlePrint}
-        exportOpen={exportOpen}
-        onExportOpenChange={setExportOpen}
-        onToggleTheme={cycleTheme}
-        onInstall={pwa.install}
-        onDonate={() => setPanel('donate')}
         menuOpen={menuOpen}
         onMenuToggle={() => setMenuOpen((open) => !open)}
       />
@@ -741,8 +767,10 @@ export default function App() {
         onPrint={handlePrint}
         onSaveInPlace={() => void handleSaveInPlace()}
         onInstall={pwa.install}
+        onInsertSnippet={insertSnippet}
         canInstall={pwa.canInstall}
         hasFileHandle={fileHandle !== null}
+        sectionRequest={sectionRequest}
         theme={prefs.theme}
         menuOpen={menuOpen && !isDesktop}
         onMenuClose={() => setMenuOpen(false)}
@@ -768,11 +796,18 @@ export default function App() {
               <SourceBar
                 markdown={doc.type === 'markdown'}
                 onCommand={(command) => sourceController.current?.runCommand?.(command)}
+                onUndo={() => sourceController.current?.runCommand?.('undo')}
+                onRedo={() => sourceController.current?.runCommand?.('redo')}
                 onFind={() => sourceController.current?.openSearch()}
                 onHelp={() => setPanel('help')}
+                onInsertMath={doc.type === 'markdown' ? () => setPanel('math') : undefined}
+                onInsertMermaid={doc.type === 'markdown' ? () => setPanel('mermaid') : undefined}
               />
 
-              <div class="pane__body pane__body--flush">
+              <div
+                class="pane__body pane__body--flush"
+                onContextMenu={openContextMenu('source')}
+              >
                 <SourceEditor
                   docId={`${doc.id}-${doc.type}`}
                   type={doc.type}
@@ -809,7 +844,7 @@ export default function App() {
                   </button>
                 </div>
               ) : null}
-              <div class="pane__body pane__body--flush">
+              <div class="pane__body pane__body--flush" onContextMenu={openContextMenu('rich')}>
                 {RichEditor && richReady ? (
                   <RichEditor
                     key={`${doc.id}-${doc.type}`}
@@ -935,6 +970,34 @@ export default function App() {
 
       {panel === 'help' ? (
         <MarkdownHelp onInsert={insertSnippet} onClose={() => setPanel(null)} />
+      ) : null}
+
+      {panel === 'math' ? (
+        <MathModal
+          onSave={(latex, display) =>
+            insertSnippet(display ? `$$\n${latex}\n$$\n` : `$${latex}$`)
+          }
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
+
+      {panel === 'mermaid' ? (
+        <MermaidModal
+          onSave={(code) => insertSnippet(`\`\`\`mermaid\n${code}\n\`\`\`\n`)}
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
+
+      {contextMenu ? (
+        <EditorContextMenu
+          menu={contextMenu}
+          docType={doc.type}
+          onCommand={runContextCommand}
+          onInsertMath={openMathHelper}
+          onInsertMermaid={openMermaidHelper}
+          onInsertMedia={() => void handleInsertMedia()}
+          onClose={() => setContextMenu(null)}
+        />
       ) : null}
 
       {panel === 'shortcuts' ? <ShortcutsDialog onClose={() => setPanel(null)} /> : null}

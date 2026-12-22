@@ -6,11 +6,20 @@ import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import { Markdown } from 'tiptap-markdown';
 import { MarkdownImage, MediaBlock } from './extensions/mediaNodes';
+import {
+  MathBlock,
+  MathInline,
+  MermaidBlock,
+  type EditMathTarget,
+  type EditMermaidTarget,
+} from './extensions/richBlockNodes';
 import { imageFileToEmbed, pickMediaFile, type MediaEmbed } from '../lib/media';
 import type { EditorPreferences } from '../lib/types';
 import type { EditorController } from './controller';
 import type { ContentOrigin } from './SourceEditor';
 import FormatBar from '../components/FormatBar';
+import MathModal from '../components/MathModal';
+import MermaidModal from '../components/MermaidModal';
 import { plainTextToHtml } from '../lib/pasteText';
 
 interface Props {
@@ -49,6 +58,9 @@ export default function MarkdownWysiwyg({
   const onNotifyRef = useRef(onNotify);
   const applyingExternal = useRef(false);
   const [, forceRender] = useState(0);
+  const [mathModal, setMathModal] = useState<EditMathTarget | null>(null);
+  const [mermaidModal, setMermaidModal] = useState<EditMermaidTarget | null>(null);
+  const runCommandRef = useRef<(command: string, commandValue?: string) => void>(() => {});
 
   onChangeRef.current = onChange;
   onNotifyRef.current = onNotify;
@@ -73,6 +85,15 @@ export default function MarkdownWysiwyg({
         TaskItem.configure({ nested: true }),
         MarkdownImage,
         MediaBlock,
+        MermaidBlock.configure({
+          onEdit: (target) => setMermaidModal(target),
+        }),
+        MathBlock.configure({
+          onEdit: (target) => setMathModal(target),
+        }),
+        MathInline.configure({
+          onEdit: (target) => setMathModal(target),
+        }),
         Markdown.configure({
           html: true,
           tightLists: true,
@@ -134,10 +155,8 @@ export default function MarkdownWysiwyg({
       insertText: (text) => {
         editor.chain().focus().insertContent(plainTextToHtml(text)).run();
       },
-      runCommand: (command) => {
-        const chain = editor.chain().focus();
-        if (command === 'undo') chain.undo().run();
-        else if (command === 'redo') chain.redo().run();
+      runCommand: (command, commandValue) => {
+        runCommandRef.current(command, commandValue);
       },
       queryState: (command, commandValue) => {
         if (command === 'heading') {
@@ -242,6 +261,15 @@ export default function MarkdownWysiwyg({
       case 'image':
         void insertMediaFile();
         break;
+      case 'math':
+        setMathModal({ latex: 'E = mc^2', display: true, pos: null });
+        break;
+      case 'diagram':
+        setMermaidModal({
+          code: 'flowchart LR\n    A[Start] --> B[End]',
+          pos: null,
+        });
+        break;
       case 'link': {
         const previous = editor.getAttributes('link').href as string | undefined;
         const url = window.prompt(LINK_PROMPT, previous ?? 'https://');
@@ -268,6 +296,8 @@ export default function MarkdownWysiwyg({
     void commandValue;
   };
 
+  runCommandRef.current = runCommand;
+
   const NODE_FOR_COMMAND: Record<string, string> = {
     bullet: 'bulletList',
     ordered: 'orderedList',
@@ -288,10 +318,99 @@ export default function MarkdownWysiwyg({
     return editor.isActive(NODE_FOR_COMMAND[command] ?? command);
   };
 
+  const saveMath = (latex: string, display: boolean) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const targetPos = mathModal?.pos ?? null;
+    const nextNode = display
+      ? { type: 'mathBlock', attrs: { latex } }
+      : { type: 'mathInline', attrs: { latex } };
+
+    if (typeof targetPos === 'number') {
+      const existing = editor.state.doc.nodeAt(targetPos);
+      if (existing) {
+        editor
+          .chain()
+          .focus()
+          .deleteRange({ from: targetPos, to: targetPos + existing.nodeSize })
+          .insertContentAt(targetPos, nextNode)
+          .run();
+        return;
+      }
+    }
+    editor.chain().focus().insertContent(nextNode).run();
+  };
+
+  const deleteMath = () => {
+    const editor = editorRef.current;
+    const targetPos = mathModal?.pos ?? null;
+    if (!editor || typeof targetPos !== 'number') return;
+    const existing = editor.state.doc.nodeAt(targetPos);
+    if (!existing) return;
+    editor
+      .chain()
+      .focus()
+      .deleteRange({ from: targetPos, to: targetPos + existing.nodeSize })
+      .run();
+  };
+
+  const saveMermaid = (code: string) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const targetPos = mermaidModal?.pos ?? null;
+    const nextNode = { type: 'mermaidBlock', attrs: { code } };
+
+    if (typeof targetPos === 'number') {
+      const existing = editor.state.doc.nodeAt(targetPos);
+      if (existing) {
+        editor
+          .chain()
+          .focus()
+          .deleteRange({ from: targetPos, to: targetPos + existing.nodeSize })
+          .insertContentAt(targetPos, nextNode)
+          .run();
+        return;
+      }
+    }
+    editor.chain().focus().insertContent(nextNode).run();
+  };
+
+  const deleteMermaid = () => {
+    const editor = editorRef.current;
+    const targetPos = mermaidModal?.pos ?? null;
+    if (!editor || typeof targetPos !== 'number') return;
+    const existing = editor.state.doc.nodeAt(targetPos);
+    if (!existing) return;
+    editor
+      .chain()
+      .focus()
+      .deleteRange({ from: targetPos, to: targetPos + existing.nodeSize })
+      .run();
+  };
+
   return (
     <div class="wysiwyg-wrap" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <FormatBar isActive={isActive} onCommand={runCommand} />
       <div class="wysiwyg" ref={host} style={{ fontSize: `${preferences.fontSize}px` }} />
+      {mathModal ? (
+        <MathModal
+          initialLatex={mathModal.latex}
+          initialDisplay={mathModal.display}
+          editing={typeof mathModal.pos === 'number'}
+          onSave={saveMath}
+          onDelete={typeof mathModal.pos === 'number' ? deleteMath : undefined}
+          onClose={() => setMathModal(null)}
+        />
+      ) : null}
+      {mermaidModal ? (
+        <MermaidModal
+          initialCode={mermaidModal.code}
+          editing={typeof mermaidModal.pos === 'number'}
+          onSave={saveMermaid}
+          onDelete={typeof mermaidModal.pos === 'number' ? deleteMermaid : undefined}
+          onClose={() => setMermaidModal(null)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -48,7 +48,9 @@ type IconName =
   | 'duplicate'
   | 'check'
   | 'chevron-down'
-  | 'heart';
+  | 'heart'
+  | 'math'
+  | 'diagram';
 
 const PATHS: Record<IconName, JSX.Element> = {
   bold: (
@@ -265,6 +267,15 @@ const PATHS: Record<IconName, JSX.Element> = {
   'chevron-down': <path d="m6 9 6 6 6-6" />,
   heart: (
     <path d="M12 20.5C7 16.5 3 13.3 3 9.6 3 7 5 5 7.6 5c1.8 0 3.4 1 4.4 2.6C13 6 14.6 5 16.4 5 19 5 21 7 21 9.6c0 3.7-4 6.9-9 10.9z" />
+  ),
+  math: <path d="M18 5H6l6 7-6 7h12" />,
+  diagram: (
+    <>
+      <rect x="3" y="4" width="7" height="6" rx="1.5" />
+      <rect x="14" y="14" width="7" height="6" rx="1.5" />
+      <path d="M10 7h3a2 2 0 0 1 2 2v5" />
+      <path d="m12.5 11.5 2.5 2.5 2.5-2.5" />
+    </>
   ),
 };
 

@@ -24,7 +24,7 @@ export default function Logo({ height = 34, variant = 'auto' }: LogoProps) {
         <span
           class="logo logo--full"
           role="img"
-          aria-label="Sintaks.dev Markdown Editor"
+          aria-label="Markdown.ai.id by Sintaks.dev"
           style={{ height: `${height}px` }}
           dangerouslySetInnerHTML={{ __html: logo }}
         />
@@ -33,7 +33,7 @@ export default function Logo({ height = 34, variant = 'auto' }: LogoProps) {
         <span
           class="logo logo--mark"
           role="img"
-          aria-label="Sintaks.dev Markdown Editor"
+          aria-label="Markdown.ai.id by Sintaks.dev"
           style={{ height: `${height}px` }}
           dangerouslySetInnerHTML={{ __html: mark }}
         />

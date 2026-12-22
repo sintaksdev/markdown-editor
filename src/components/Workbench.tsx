@@ -1,11 +1,12 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DocumentRecord, DocType, ThemePreference } from '../lib/types';
+import { MARKDOWN_HELP } from '../lib/markdownHelp';
 import Icon, { type IconName } from './Icon';
 import Logo from './Logo';
 
-type Section = 'files' | 'edit' | 'export';
-type Panel = 'docs' | 'settings' | 'cleanup' | 'diff' | 'outline' | 'history' | 'help';
+export type Section = 'files' | 'edit' | 'export' | 'help';
+type Panel = 'docs' | 'settings' | 'cleanup' | 'diff' | 'outline' | 'history' | 'help' | 'shortcuts';
 
 interface WorkbenchProps {
   doc: DocumentRecord;
@@ -35,6 +36,9 @@ interface WorkbenchProps {
   onPrint: () => void;
   onSaveInPlace: () => void;
   onInstall: () => void;
+  onInsertSnippet: (snippet: string) => void;
+  /** Asks the sidebar to expand a section; `n` changes on every request. */
+  sectionRequest: { section: Section; n: number } | null;
   children: ComponentChildren;
 }
 
@@ -42,6 +46,7 @@ const SECTIONS: { id: Section; label: string; icon: IconName; hint: string }[] =
   { id: 'files', label: 'Files', icon: 'documents', hint: 'Browse your local documents' },
   { id: 'edit', label: 'Edit', icon: 'edit', hint: 'Clean up, review, or convert this document' },
   { id: 'export', label: 'Export', icon: 'export', hint: 'Copy, print, or export this document' },
+  { id: 'help', label: 'Help', icon: 'help', hint: 'Concise Markdown cheat sheet and shortcuts' },
 ];
 
 /** Called after an action runs; the phone menu uses it to close itself. */
@@ -95,6 +100,35 @@ function SectionBody({ section, props, openInEditor }: SectionBodyProps) {
     <>
       {section === 'files' ? (
         <>
+          {props.isDesktop ? (
+            <>
+              <h3 class="activity__label">Document</h3>
+              <Action
+                icon="plus"
+                label="New"
+                run={props.onNew}
+                hint="Start a blank Markdown document"
+              />
+              <Action
+                icon="folder-open"
+                label="Open"
+                run={props.onOpen}
+                hint="Open a Markdown or HTML file from this device"
+              />
+              <Action
+                icon="paste"
+                label="Paste at cursor"
+                run={() => props.onPasteAtCursor('rich')}
+                hint="Paste clipboard content into the document"
+              />
+              <Action
+                icon="paste"
+                label="Paste as plain text"
+                run={() => props.onPasteAtCursor('plain')}
+              />
+              <Action icon="paste" label="Paste as new document" run={props.onPasteNew} />
+            </>
+          ) : null}
           <h3 class="activity__label">Recent documents</h3>
           {recent.map((doc) => (
             <button
@@ -195,6 +229,46 @@ function SectionBody({ section, props, openInEditor }: SectionBodyProps) {
           ) : null}
         </>
       ) : null}
+      {section === 'help' ? (
+        <>
+          <h3 class="activity__label">Markdown cheat sheet</h3>
+          <div class="cheat-sheet">
+            {MARKDOWN_HELP.map((group) => (
+              <div key={group.id} class="cheat-sheet__group">
+                <div class="cheat-sheet__heading">{group.title}</div>
+                {group.items.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    class="cheat-sheet__row"
+                    title={`Insert ${item.label}`}
+                    onClick={() => openInEditor(() => props.onInsertSnippet(item.insert))}
+                  >
+                    <span class="cheat-sheet__label">{item.label}</span>
+                    <code class="cheat-sheet__syntax">{item.syntax}</code>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+          <h3 class="activity__label">Reference</h3>
+          <Action
+            icon="search"
+            label="Search & insert snippets"
+            run={() => props.onOpenPanel('help')}
+          />
+          <Action
+            icon="help"
+            label="Keyboard shortcuts"
+            run={() => props.onOpenPanel('shortcuts')}
+          />
+          <Action
+            icon="file"
+            label="Open welcome guide"
+            run={() => openInEditor(props.onOpenWelcomeGuide)}
+          />
+        </>
+      ) : null}
     </>
   );
 }
@@ -221,6 +295,14 @@ export default function Workbench(props: WorkbenchProps) {
 
   const closeButton = useRef<HTMLButtonElement>(null);
   const [mobileSection, setMobileSection] = useState<Section | null>(null);
+
+  useEffect(() => {
+    const request = props.sectionRequest;
+    if (!request) return;
+    if (props.isDesktop) setSection(request.section);
+    else setMobileSection(request.section);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.sectionRequest?.n]);
 
   useEffect(() => {
     if (props.isDesktop || !props.menuOpen) return;
@@ -315,6 +397,9 @@ export default function Workbench(props: WorkbenchProps) {
                 run={props.onToggleTheme}
                 keepOpen
               />
+              {props.canInstall ? (
+                <Action icon="install" label="Install app" run={props.onInstall} />
+              ) : null}
               <Action icon="heart" label="Support this project" run={props.onDonate} />
             </div>
           </AfterAction.Provider>
@@ -355,9 +440,48 @@ export default function Workbench(props: WorkbenchProps) {
               {item.label}
             </button>
           ))}
+          <span class="activity-rail__spacer" />
           <button
             type="button"
-            class="btn btn--ghost activity-tab activity-tab--settings"
+            class="btn btn--ghost activity-tab"
+            aria-label="Support this project"
+            data-tooltip="Support this project with a donation"
+            data-tooltip-side="rail"
+            onClick={props.onDonate}
+          >
+            <Icon name="heart" size={20} />
+            Support
+          </button>
+          {props.canInstall ? (
+            <button
+              type="button"
+              class="btn btn--ghost activity-tab"
+              aria-label="Install app"
+              data-tooltip="Install the editor as an app on this device"
+              data-tooltip-side="rail"
+              onClick={props.onInstall}
+            >
+              <Icon name="install" size={20} />
+              Install
+            </button>
+          ) : null}
+          <button
+            type="button"
+            class="btn btn--ghost activity-tab"
+            aria-label="Switch light or dark theme"
+            data-tooltip={`Switch light or dark theme (current: ${props.theme})`}
+            data-tooltip-side="rail"
+            onClick={props.onToggleTheme}
+          >
+            <Icon
+              name={props.theme === 'dark' ? 'moon' : props.theme === 'light' ? 'sun' : 'monitor'}
+              size={20}
+            />
+            Theme
+          </button>
+          <button
+            type="button"
+            class="btn btn--ghost activity-tab"
             aria-haspopup="dialog"
             data-tooltip="Change appearance and editor preferences"
             data-tooltip-side="rail"

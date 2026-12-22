@@ -3,8 +3,12 @@ import Icon, { type IconName } from './Icon';
 interface SourceBarProps {
   markdown: boolean;
   onCommand: (command: string) => void;
+  onUndo: () => void;
+  onRedo: () => void;
   onFind: () => void;
   onHelp: () => void;
+  onInsertMath?: () => void;
+  onInsertMermaid?: () => void;
 }
 
 interface ButtonSpec {
@@ -25,13 +29,43 @@ const FORMATTING: ButtonSpec[] = [
  * The source pane's action row. It mirrors the visual pane's format bar so the
  * two editors start at the same height in split view.
  */
-export default function SourceBar({ markdown, onCommand, onFind, onHelp }: SourceBarProps) {
+export default function SourceBar({
+  markdown,
+  onCommand,
+  onUndo,
+  onRedo,
+  onFind,
+  onHelp,
+  onInsertMath,
+  onInsertMermaid,
+}: SourceBarProps) {
   return (
     <div
       class="formatbar"
       role="group"
       aria-label={markdown ? 'Markdown formatting' : 'Source actions'}
     >
+      <button
+        type="button"
+        class="btn btn--ghost"
+        data-tooltip="Undo"
+        aria-label="Undo"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={onUndo}
+      >
+        <Icon name="undo" />
+      </button>
+      <button
+        type="button"
+        class="btn btn--ghost"
+        data-tooltip="Redo"
+        aria-label="Redo"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={onRedo}
+      >
+        <Icon name="redo" />
+      </button>
+      <span class="formatbar__sep" />
       {markdown ? (
         <>
           {FORMATTING.map((spec) => (
@@ -47,6 +81,30 @@ export default function SourceBar({ markdown, onCommand, onFind, onHelp }: Sourc
               <Icon name={spec.icon} />
             </button>
           ))}
+          {onInsertMath ? (
+            <button
+              type="button"
+              class="btn btn--ghost"
+              data-tooltip="Insert math (KaTeX)"
+              aria-label="Insert math (KaTeX)"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={onInsertMath}
+            >
+              <Icon name="math" />
+            </button>
+          ) : null}
+          {onInsertMermaid ? (
+            <button
+              type="button"
+              class="btn btn--ghost"
+              data-tooltip="Insert Mermaid diagram"
+              aria-label="Insert Mermaid diagram"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={onInsertMermaid}
+            >
+              <Icon name="diagram" />
+            </button>
+          ) : null}
           <span class="formatbar__sep" />
         </>
       ) : null}

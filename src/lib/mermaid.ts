@@ -57,6 +57,31 @@ const resetDiagrams = (root: HTMLElement): void => {
 };
 
 /**
+ * Renders a single Mermaid source string to sanitized inline SVG (`securityLevel: 'strict'`).
+ * Shared by the Mermaid modal preview and the visual editor node view.
+ */
+export const renderMermaidSvg = async (
+  source: string,
+): Promise<{ svg: string } | { error: string }> => {
+  const trimmed = source.trim();
+  if (!trimmed) return { svg: '' };
+  let mermaid: MermaidApi;
+  try {
+    mermaid = await loadMermaid();
+  } catch {
+    return { error: 'Diagram renderer unavailable offline. Reconnect once to cache it.' };
+  }
+  try {
+    const { svg } = await mermaid.render(`sintaks-mermaid-${Date.now()}-${counter++}`, trimmed);
+    return { svg };
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message.split('\n')[0] : 'Could not render diagram';
+    return { error: message ?? 'Could not render diagram' };
+  }
+};
+
+/**
  * Renders every ```mermaid block in the preview into inline SVG. The fenced
  * source stays in the DOM (hidden) so the Copy button and round-trip still work.
  */

@@ -13,24 +13,44 @@ mkdirSync(OUT, { recursive: true });
 
 const BRAND = [0x00, 0x52, 0xbe];
 
-// Same geometry as https://www.sintaks.dev/favicon.svg: a full 64 unit square
-// with a 14 unit radius, and the mark drawn at its native coordinates.
-const MARK = { inset: 0, scale: 1, stroke: 5, radius: 14 };
+// Same #MD geometry as public/favicon.svg: a full 64 unit square with a 14 unit radius.
+const MARK = { inset: 0, scale: 1, stroke: 3.6, radius: 14 };
+const D_ARC = (() => {
+  const pts = [];
+  for (let i = 0; i <= 16; i += 1) {
+    const t = -Math.PI / 2 + (Math.PI * i) / 16;
+    pts.push([48.5 + 6.5 * Math.cos(t), 32 + 9 * Math.sin(t)]);
+  }
+  return pts;
+})();
 const STROKES = [
+  // #
   [
-    [27, 22],
-    [17, 32],
-    [27, 42],
+    [13.2, 23],
+    [11.6, 41],
   ],
   [
-    [31, 42],
-    [35, 22],
+    [18.6, 23],
+    [17, 41],
   ],
   [
-    [37, 22],
-    [47, 32],
-    [37, 42],
+    [9, 28.5],
+    [21.2, 28.5],
   ],
+  [
+    [8.8, 35.5],
+    [21, 35.5],
+  ],
+  // M
+  [
+    [26, 41],
+    [26, 23],
+    [32.5, 33],
+    [39, 23],
+    [39, 41],
+  ],
+  // D
+  [[44.5, 41], [44.5, 23], ...D_ARC, [44.5, 41]],
 ];
 const norm = (value) => (MARK.inset + MARK.scale * value) / 64;
 const strokeHalf = (MARK.stroke * MARK.scale) / 64 / 2;

@@ -48,49 +48,48 @@ test('edits markdown, renders preview and survives a reload', async ({ page }) =
   await expect(page.locator('.cm-content')).toContainText('const answer = 42;');
 });
 
-test('downloads a copy from the Export menu', async ({ page, isMobile }) => {
+test('downloads a copy from the Export section', async ({ page }) => {
   await page.goto('/');
   await replaceSource(page, '# Download me\n');
 
   const downloadPromise = page.waitForEvent('download');
-  if (isMobile) {
-    await openSection(page, 'Export');
-    await page.getByRole('button', { name: 'Download copy' }).click();
-  } else {
-    await page.getByRole('button', { name: 'Export file', exact: true }).click();
-    await page.getByRole('button', { name: 'Download copy (.md)' }).click();
-  }
+  await openSection(page, 'Export');
+  await page.getByRole('button', { name: 'Download copy' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.md$/);
 });
 
-test('offers format choices in the Export menu and closes on Escape', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, 'the toolbar Export menu is desktop only');
+test('offers format choices in the Export section for Markdown only', async ({ page }) => {
   await page.goto('/');
-  const trigger = page.getByRole('button', { name: 'Export file', exact: true });
-  await trigger.click();
-  const menu = page.getByRole('group', { name: 'Export options' });
-  await expect(menu).toBeVisible();
-  await expect(menu.getByRole('button')).toHaveText([
-    'Download copy (.md)',
-    'Standalone HTML with styles',
-    'Print / Save as PDF',
-  ]);
-  await page.keyboard.press('Escape');
-  await expect(menu).toBeHidden();
-  await expect(trigger).toBeFocused();
+  await openSection(page, 'Export');
+  const panel = page.locator('#activity-panel');
+  await expect(panel.getByRole('button', { name: 'Download copy' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Export standalone HTML' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Print / Save as PDF' })).toBeVisible();
 
-  await trigger.click();
-  await expect(page.getByRole('button', { name: 'Standalone HTML with styles' })).toBeVisible();
+  await openSection(page, 'Files');
   await page.getByRole('button', { name: 'New', exact: true }).click();
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await openSection(page, 'Edit');
   await page.getByRole('button', { name: 'Treat source as HTML' }).click();
-  await trigger.click();
-  await expect(page.getByRole('button', { name: 'Download copy (.html)' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Standalone HTML with styles' })).toHaveCount(0);
+  await openSection(page, 'Export');
+  await expect(panel.getByRole('button', { name: 'Download copy' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Export standalone HTML' })).toHaveCount(0);
+});
+
+test('undoes and redoes from the editor bar', async ({ page }) => {
+  await page.goto('/');
+  const source = page.locator('.cm-content');
+  await replaceSource(page, 'first');
+  await expect(source).toHaveText('first');
+  const bar = page.getByRole('group', { name: 'Markdown formatting' });
+  const buttons = bar.getByRole('button');
+  await expect(buttons.nth(0)).toHaveAccessibleName('Undo');
+  await expect(buttons.nth(1)).toHaveAccessibleName('Redo');
+  await expect(buttons.nth(2)).toHaveAccessibleName('Bold');
+  await bar.getByRole('button', { name: 'Undo' }).click();
+  await expect(source).not.toHaveText('first');
+  await bar.getByRole('button', { name: 'Redo' }).click();
+  await expect(source).toHaveText('first');
 });
 
 test('keeps the source and visual toolbars on the same line in split view', async ({
@@ -164,21 +163,20 @@ test('uses activity sections with the keyboard and restores focus', async ({ pag
   await expect(settings).toBeFocused();
 });
 
-test('explains a toolbar action on keyboard focus and dismisses the tooltip', async ({
+test('explains a sidebar action on keyboard focus and dismisses the tooltip', async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, 'tooltips are for pointer and keyboard users on desktop');
   await page.goto('/');
   await expect(page.locator('.cm-content')).toBeVisible();
-  // Tab through the toolbar until New is focused; the exact stop count depends
-  // on which controls the viewport width makes visible.
-  const newButton = page.getByRole('button', { name: 'New', exact: true });
-  for (let i = 0; i < 10; i += 1) {
-    if (await newButton.evaluate((el) => el === document.activeElement)) break;
-    await page.keyboard.press('Tab');
-  }
-  await expect(newButton).toBeFocused();
+  const files = page.getByRole('button', { name: 'Files', exact: true });
+  await files.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Files', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'New', exact: true })).toBeFocused();
   const tooltip = page.getByRole('tooltip');
   await expect(tooltip).toHaveText('Start a blank Markdown document');
   await page.keyboard.press('Escape');
@@ -188,12 +186,12 @@ test('explains a toolbar action on keyboard focus and dismisses the tooltip', as
 test('shows action hints on mouse hover without activating them', async ({ page, isMobile }) => {
   test.skip(isMobile, 'hover hints are desktop only');
   await page.goto('/');
-  const open = page.getByRole('button', { name: 'Open', exact: true });
-  await open.hover();
+  await openSection(page, 'Files');
+  await page.getByRole('button', { name: 'Open', exact: true }).hover();
   await expect(page.getByRole('tooltip')).toHaveText(
     'Open a Markdown or HTML file from this device',
   );
-  await page.getByRole('button', { name: 'Paste', exact: true }).hover();
+  await page.getByRole('button', { name: 'Paste at cursor' }).hover();
   await expect(page.getByRole('tooltip')).toHaveText('Paste clipboard content into the document');
   await expect(page.locator('.cm-content')).toContainText('Welcome to Sintaks.dev Markdown Editor');
 });
@@ -284,7 +282,7 @@ test('shows the generated logo lockup with the product line under the wordmark',
 }) => {
   await page.goto('/');
   await openMenu(page);
-  const brand = page.getByRole('img', { name: 'Sintaks.dev Markdown Editor' }).first();
+  const brand = page.getByRole('img', { name: 'Markdown.ai.id by Sintaks.dev' }).first();
   await expect(brand).toBeVisible();
   const lockup = page.locator('.logo--full svg');
   await expect(lockup).toHaveCount(1);
@@ -389,9 +387,10 @@ test('runs app shortcuts that avoid browser keys', async ({ page, isMobile }) =>
       'false',
     );
   } else {
-    await expect(page.getByRole('group', { name: 'Export options' })).toBeVisible();
+    const exportTab = page.getByRole('button', { name: 'Export', exact: true });
+    await expect(exportTab).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('group', { name: 'Export options' })).toBeHidden();
+    await expect(exportTab).toHaveAttribute('aria-expanded', 'false');
   }
 
   await page.keyboard.press('Alt+Shift+M');
