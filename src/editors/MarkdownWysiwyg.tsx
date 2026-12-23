@@ -57,6 +57,18 @@ export default function MarkdownWysiwyg({
   const onChangeRef = useRef(onChange);
   const onNotifyRef = useRef(onNotify);
   const applyingExternal = useRef(false);
+  // Mutations started from our own UI (toolbar, context menu, dialogs) must be
+  // emitted even though the button or dialog holds focus at that moment. The
+  // editor is only "focused" for changes the user typed directly.
+  const localMutation = useRef(0);
+  const applyLocal = (build: () => void) => {
+    localMutation.current += 1;
+    try {
+      build();
+    } finally {
+      localMutation.current -= 1;
+    }
+  };
   const [, forceRender] = useState(0);
   const [mathModal, setMathModal] = useState<EditMathTarget | null>(null);
   const [mermaidModal, setMermaidModal] = useState<EditMermaidTarget | null>(null);
@@ -113,7 +125,7 @@ export default function MarkdownWysiwyg({
       },
       onUpdate: ({ editor: instance }) => {
         if (applyingExternal.current) return;
-        if (!instance.isFocused) return;
+        if (!instance.isFocused && localMutation.current === 0) return;
         forceRender((count) => count + 1);
         onChangeRef.current(getMarkdown(instance));
       },
@@ -139,21 +151,27 @@ export default function MarkdownWysiwyg({
         target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       },
       insertMedia: (embed: MediaEmbed) => {
-        if (embed.kind === 'image') {
-          editor.chain().focus().setImage({ src: embed.src, alt: embed.alt }).run();
-          return;
-        }
-        editor
-          .chain()
-          .focus()
-          .insertContent({ type: 'mediaBlock', attrs: { kind: embed.kind, src: embed.src } })
-          .run();
+        applyLocal(() => {
+          if (embed.kind === 'image') {
+            editor.chain().focus().setImage({ src: embed.src, alt: embed.alt }).run();
+            return;
+          }
+          editor
+            .chain()
+            .focus()
+            .insertContent({ type: 'mediaBlock', attrs: { kind: embed.kind, src: embed.src } })
+            .run();
+        });
       },
       insertHtml: (html) => {
-        editor.chain().focus().insertContent(html).run();
+        applyLocal(() => {
+          editor.chain().focus().insertContent(html).run();
+        });
       },
       insertText: (text) => {
-        editor.chain().focus().insertContent(plainTextToHtml(text)).run();
+        applyLocal(() => {
+          editor.chain().focus().insertContent(plainTextToHtml(text)).run();
+        });
       },
       runCommand: (command, commandValue) => {
         runCommandRef.current(command, commandValue);
@@ -197,18 +215,20 @@ export default function MarkdownWysiwyg({
     }
     const editor = editorRef.current;
     if (!editor) return;
-    if (result.embed.kind === 'image') {
-      editor.chain().focus().setImage({ src: result.embed.src, alt: result.embed.alt }).run();
-    } else {
-      editor
-        .chain()
-        .focus()
-        .insertContent({
-          type: 'mediaBlock',
-          attrs: { kind: result.embed.kind, src: result.embed.src },
-        })
-        .run();
-    }
+    applyLocal(() => {
+      if (result.embed.kind === 'image') {
+        editor.chain().focus().setImage({ src: result.embed.src, alt: result.embed.alt }).run();
+      } else {
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: 'mediaBlock',
+            attrs: { kind: result.embed.kind, src: result.embed.src },
+          })
+          .run();
+      }
+    });
   };
 
   const runCommand = (command: string, commandValue?: string) => {
@@ -216,83 +236,85 @@ export default function MarkdownWysiwyg({
     if (!editor) return;
     const chain = editor.chain().focus();
 
-    switch (command) {
-      case 'h1':
-      case 'h2':
-      case 'h3':
-        chain.toggleHeading({ level: Number(command.slice(1)) as 1 | 2 | 3 }).run();
-        break;
-      case 'bold':
-        chain.toggleBold().run();
-        break;
-      case 'italic':
-        chain.toggleItalic().run();
-        break;
-      case 'underline':
-        chain.toggleUnderline().run();
-        break;
-      case 'strike':
-        chain.toggleStrike().run();
-        break;
-      case 'code':
-        chain.toggleCode().run();
-        break;
-      case 'codeblock':
-        chain.toggleCodeBlock().run();
-        break;
-      case 'bullet':
-        chain.toggleBulletList().run();
-        break;
-      case 'ordered':
-        chain.toggleOrderedList().run();
-        break;
-      case 'task':
-        chain.toggleTaskList().run();
-        break;
-      case 'quote':
-        chain.toggleBlockquote().run();
-        break;
-      case 'rule':
-        chain.setHorizontalRule().run();
-        break;
-      case 'table':
-        chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
-        break;
-      case 'image':
-        void insertMediaFile();
-        break;
-      case 'math':
-        setMathModal({ latex: 'E = mc^2', display: true, pos: null });
-        break;
-      case 'diagram':
-        setMermaidModal({
-          code: 'flowchart LR\n    A[Start] --> B[End]',
-          pos: null,
-        });
-        break;
-      case 'link': {
-        const previous = editor.getAttributes('link').href as string | undefined;
-        const url = window.prompt(LINK_PROMPT, previous ?? 'https://');
-        if (url === null) return;
-        if (!url.trim()) {
-          chain.extendMarkRange('link').unsetLink().run();
-          return;
+    applyLocal(() => {
+      switch (command) {
+        case 'h1':
+        case 'h2':
+        case 'h3':
+          chain.toggleHeading({ level: Number(command.slice(1)) as 1 | 2 | 3 }).run();
+          break;
+        case 'bold':
+          chain.toggleBold().run();
+          break;
+        case 'italic':
+          chain.toggleItalic().run();
+          break;
+        case 'underline':
+          chain.toggleUnderline().run();
+          break;
+        case 'strike':
+          chain.toggleStrike().run();
+          break;
+        case 'code':
+          chain.toggleCode().run();
+          break;
+        case 'codeblock':
+          chain.toggleCodeBlock().run();
+          break;
+        case 'bullet':
+          chain.toggleBulletList().run();
+          break;
+        case 'ordered':
+          chain.toggleOrderedList().run();
+          break;
+        case 'task':
+          chain.toggleTaskList().run();
+          break;
+        case 'quote':
+          chain.toggleBlockquote().run();
+          break;
+        case 'rule':
+          chain.setHorizontalRule().run();
+          break;
+        case 'table':
+          chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+          break;
+        case 'image':
+          void insertMediaFile();
+          break;
+        case 'math':
+          setMathModal({ latex: 'E = mc^2', display: true, pos: null });
+          break;
+        case 'diagram':
+          setMermaidModal({
+            code: 'flowchart LR\n    A[Start] --> B[End]',
+            pos: null,
+          });
+          break;
+        case 'link': {
+          const previous = editor.getAttributes('link').href as string | undefined;
+          const url = window.prompt(LINK_PROMPT, previous ?? 'https://');
+          if (url === null) return;
+          if (!url.trim()) {
+            chain.extendMarkRange('link').unsetLink().run();
+            return;
+          }
+          chain.extendMarkRange('link').setLink({ href: url.trim() }).run();
+          break;
         }
-        chain.extendMarkRange('link').setLink({ href: url.trim() }).run();
-        break;
+        case 'undo':
+          chain.undo().run();
+          break;
+        case 'redo':
+          chain.redo().run();
+          break;
+        case 'removeFormat':
+          chain.unsetAllMarks().clearNodes().run();
+          break;
+        default:
+          break;
       }
-      case 'undo':
-        chain.undo().run();
-        break;
-      case 'redo':
-        chain.redo().run();
-        break;
-      case 'removeFormat':
-        chain.unsetAllMarks().clearNodes().run();
-        break;
-      default:
-        break;
-    }
+    });
     void commandValue;
   };
 
@@ -329,16 +351,20 @@ export default function MarkdownWysiwyg({
     if (typeof targetPos === 'number') {
       const existing = editor.state.doc.nodeAt(targetPos);
       if (existing) {
-        editor
-          .chain()
-          .focus()
-          .deleteRange({ from: targetPos, to: targetPos + existing.nodeSize })
-          .insertContentAt(targetPos, nextNode)
-          .run();
+        applyLocal(() => {
+          editor
+            .chain()
+            .focus()
+            .deleteRange({ from: targetPos, to: targetPos + existing.nodeSize })
+            .insertContentAt(targetPos, nextNode)
+            .run();
+        });
         return;
       }
     }
-    editor.chain().focus().insertContent(nextNode).run();
+    applyLocal(() => {
+      editor.chain().focus().insertContent(nextNode).run();
+    });
   };
 
   const deleteMath = () => {
@@ -347,11 +373,13 @@ export default function MarkdownWysiwyg({
     if (!editor || typeof targetPos !== 'number') return;
     const existing = editor.state.doc.nodeAt(targetPos);
     if (!existing) return;
-    editor
-      .chain()
-      .focus()
-      .deleteRange({ from: targetPos, to: targetPos + existing.nodeSize })
-      .run();
+    applyLocal(() => {
+      editor
+        .chain()
+        .focus()
+        .deleteRange({ from: targetPos, to: targetPos + existing.nodeSize })
+        .run();
+    });
   };
 
   const saveMermaid = (code: string) => {
@@ -363,16 +391,20 @@ export default function MarkdownWysiwyg({
     if (typeof targetPos === 'number') {
       const existing = editor.state.doc.nodeAt(targetPos);
       if (existing) {
-        editor
-          .chain()
-          .focus()
-          .deleteRange({ from: targetPos, to: targetPos + existing.nodeSize })
-          .insertContentAt(targetPos, nextNode)
-          .run();
+        applyLocal(() => {
+          editor
+            .chain()
+            .focus()
+            .deleteRange({ from: targetPos, to: targetPos + existing.nodeSize })
+            .insertContentAt(targetPos, nextNode)
+            .run();
+        });
         return;
       }
     }
-    editor.chain().focus().insertContent(nextNode).run();
+    applyLocal(() => {
+      editor.chain().focus().insertContent(nextNode).run();
+    });
   };
 
   const deleteMermaid = () => {
@@ -381,11 +413,13 @@ export default function MarkdownWysiwyg({
     if (!editor || typeof targetPos !== 'number') return;
     const existing = editor.state.doc.nodeAt(targetPos);
     if (!existing) return;
-    editor
-      .chain()
-      .focus()
-      .deleteRange({ from: targetPos, to: targetPos + existing.nodeSize })
-      .run();
+    applyLocal(() => {
+      editor
+        .chain()
+        .focus()
+        .deleteRange({ from: targetPos, to: targetPos + existing.nodeSize })
+        .run();
+    });
   };
 
   return (

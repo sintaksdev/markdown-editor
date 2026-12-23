@@ -232,6 +232,53 @@ test('restores the source from before a visual edit', async ({ page }) => {
   await expect(page.locator('.cm-content')).toContainText('# Before visual editing');
 });
 
+test('mirrors a visual divider into the source from the toolbar and the context menu', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'split view is desktop only');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Split', exact: true }).click();
+  await replaceSource(page, 'alpha\n\nbeta');
+
+  const source = page.locator('.cm-content');
+  const dividerLines = source.locator('.cm-line').filter({ hasText: /^---$/ });
+  const visual = page.getByLabel('Markdown rich text editor');
+  await expect(visual).toContainText('beta');
+
+  await visual.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page
+    .getByRole('group', { name: 'Text formatting' })
+    .getByRole('button', { name: 'Horizontal rule' })
+    .click();
+  await expect(dividerLines).toHaveCount(1);
+
+  await visual.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Divider' }).click();
+  await expect(dividerLines).toHaveCount(2);
+});
+
+test('mirrors visual formatting commands that steal focus into the source', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'split view is desktop only');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Split', exact: true }).click();
+  await replaceSource(page, 'alpha beta');
+
+  const source = page.locator('.cm-content');
+  const visual = page.getByLabel('Markdown rich text editor');
+  await expect(visual).toContainText('alpha beta');
+
+  await visual.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await visual.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Bold' }).click();
+  await expect(source).toContainText('**alpha beta**');
+});
+
 test('looks up and inserts Markdown syntax from the helper', async ({ page }) => {
   await page.goto('/');
   const source = page.locator('.cm-content');

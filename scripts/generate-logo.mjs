@@ -28,7 +28,7 @@ ${standalone ? `  <title id="md-logo-title">Markdown.ai.id by Sintaks.dev</title
 ${mdMarkPaths(ink)}
   </g>
   <text x="78" y="42" font-family="${WORDMARK_FONT}" font-size="36" font-weight="800" letter-spacing="-1.4" fill="${word}">Markdown<tspan fill="${accent}">.ai.id</tspan></text>
-  <text x="358" y="64" text-anchor="end" font-family="${WORDMARK_FONT}" font-size="14" font-weight="600" letter-spacing="0.2" fill="${sub}">by <tspan fill="${word}">Sintaks</tspan><tspan fill="${accent}">.dev</tspan></text>
+  <text x="358" y="68" text-anchor="end" font-family="${WORDMARK_FONT}" font-size="19" font-weight="600" letter-spacing="0.1" fill="${sub}">by <tspan fill="${word}">Sintaks</tspan><tspan fill="${accent}">.dev</tspan></text>
 </svg>
 `;
 

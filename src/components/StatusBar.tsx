@@ -38,6 +38,31 @@ export default function StatusBar({ content, type, saveState }: StatusBarProps) 
         {stats.readingMinutes} min {t('status.read', 'read')}
       </span>
       <span class="statusbar__spacer" />
+      <span class="statusbar__brand statusbar__desktop">
+        markdown.ai.id by{' '}
+        <a
+          class="statusbar__link"
+          href="https://www.sintaks.dev"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          sintaks.dev
+        </a>
+      </span>
+      <span class="statusbar__sep statusbar__desktop" aria-hidden="true">
+        ·
+      </span>
+      <a
+        class="statusbar__link statusbar__desktop"
+        href="https://github.com/sintaksdev/markdown-editor"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        GitHub
+      </a>
+      <span class="statusbar__sep statusbar__desktop" aria-hidden="true">
+        ·
+      </span>
       <span>{type === 'markdown' ? 'Markdown' : 'HTML'}</span>
     </footer>
   );

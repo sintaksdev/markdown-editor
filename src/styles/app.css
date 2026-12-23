@@ -1000,6 +1000,24 @@ textarea {
   flex: 1;
 }
 
+.statusbar__sep {
+  opacity: 0.5;
+}
+
+.statusbar__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.statusbar__link:hover {
+  color: var(--base-content);
+  text-decoration: underline;
+}
+
+.statusbar__brand a {
+  font-weight: 600;
+}
+
 .statusbar strong {
   color: var(--base-content);
   font-weight: 600;

@@ -297,6 +297,16 @@ function SectionBody({ section, props, openInEditor }: SectionBodyProps) {
             run={() => props.onOpenPanel('privacy')}
             hint="What is stored on this device and what is counted"
           />
+          <a
+            class="btn btn--ghost activity__action"
+            href="https://github.com/sintaksdev/markdown-editor"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-tooltip="View source code on GitHub"
+          >
+            <Icon name="code" />
+            <span>GitHub repository</span>
+          </a>
         </>
       ) : null}
     </>
