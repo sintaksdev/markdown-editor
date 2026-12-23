@@ -24,6 +24,7 @@
     "icons": "node scripts/generate-icons.mjs",
     "logo": "node scripts/generate-logo.mjs",
     "og": "node scripts/generate-og.mjs",
+    "screenshots": "node scripts/generate-screenshots.mjs",
     "deploy": "pnpm run build && node scripts/deploy.mjs"
   },
   "dependencies": {

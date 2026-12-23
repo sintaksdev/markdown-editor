@@ -165,6 +165,10 @@ runSync([
   'robots.txt',
   '--exclude',
   'sitemap.xml',
+  '--exclude',
+  'llms.txt',
+  '--exclude',
+  'og-image.png',
   '--cache-control',
   'public, max-age=31536000, immutable',
   '--only-show-errors',
@@ -181,6 +185,14 @@ await upload(
 await upload('dist/robots.txt', 'robots.txt', 'text/plain; charset=utf-8');
 if (existsSync('dist/sitemap.xml')) {
   await upload('dist/sitemap.xml', 'sitemap.xml', 'application/xml; charset=utf-8');
+}
+// Crawlers and answer engines re-read these, and social platforms re-scrape the
+// card image, so they must not be cached as immutable for a year.
+if (existsSync('dist/llms.txt')) {
+  await upload('dist/llms.txt', 'llms.txt', 'text/plain; charset=utf-8');
+}
+if (existsSync('dist/og-image.png')) {
+  await upload('dist/og-image.png', 'og-image.png', 'image/png');
 }
 
 console.log(
