@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Markdown.ai.id by Sintaks.dev — offline-first Markdown &amp; HTML editor</title>
+    <title>Markdown.ai.id by Sintaks.dev — Markdown &amp; HTML editor</title>
     <meta
       name="description"
-      content="Free, open-source, offline-first Markdown and HTML editor for cleaning up AI-generated output. Live preview with Mermaid and KaTeX, WYSIWYG editing, one-click export. Runs entirely in your browser — no account, no upload, and no document data leaves your device."
+      content="Free, open-source Markdown and HTML editor that cleans up AI-generated output. Live preview with Mermaid and KaTeX, WYSIWYG editing, offline PWA. No account, no upload."
     />
     <meta name="theme-color" content="#0062e1" />
     <meta name="color-scheme" content="light dark" />
@@ -45,7 +45,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Markdown.ai.id by Sintaks.dev" />
     <meta property="og:url" content="https://markdown.ai.id/" />
-    <meta property="og:title" content="Markdown.ai.id by Sintaks.dev — clean up AI-generated Markdown &amp; HTML" />
+    <meta property="og:title" content="Markdown.ai.id by Sintaks.dev — Markdown &amp; HTML editor" />
     <meta
       property="og:description"
       content="Offline-first editor with live preview, Mermaid diagrams, KaTeX math, and one-click export. Free and open source. No account, no upload, no document data leaves your device."
@@ -58,7 +58,7 @@
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Markdown.ai.id by Sintaks.dev — clean up AI-generated Markdown &amp; HTML" />
+    <meta name="twitter:title" content="Markdown.ai.id by Sintaks.dev — Markdown &amp; HTML editor" />
     <meta
       name="twitter:description"
       content="Offline-first editor with live preview, Mermaid diagrams, KaTeX math, and one-click export. Free and open source. No account, no upload, no document data leaves your device."
@@ -66,42 +66,206 @@
     <meta name="twitter:image" content="https://markdown.ai.id/og-image.png" />
     <meta name="twitter:image:alt" content="Markdown.ai.id by Sintaks.dev — offline-first Markdown and HTML editor" />
 
-    <!-- Structured data for search engines and AI answer engines -->
+    <!--
+      Structured data for search engines and AI answer engines. One @graph so the
+      Organization, site, page, app, FAQ and how-to share stable @id references.
+      Every FAQ question and HowTo step below is repeated verbatim in the visible
+      <footer> at the end of this document.
+    -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "name": "Sintaks.dev Markdown Editor",
-      "alternateName": "markdown.ai.id",
-      "url": "https://markdown.ai.id/",
-      "description": "A lightweight, offline-first Markdown and HTML editor for cleaning up output from AI assistants. Runs entirely in the browser: documents stay in IndexedDB on the device, nothing is uploaded, and no account is required.",
-      "applicationCategory": "DeveloperApplication",
-      "applicationSubCategory": "Text Editor",
-      "operatingSystem": "Any",
-      "browserRequirements": "Requires JavaScript",
-      "inLanguage": "en",
-      "isAccessibleForFree": true,
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-      "license": "https://github.com/sintaksdev/markdown-editor/blob/main/LICENSE",
-      "sourceOrganization": {
-        "@type": "Organization",
-        "name": "sintaks.dev",
-        "url": "https://www.sintaks.dev"
-      },
-      "codeRepository": "https://github.com/sintaksdev/markdown-editor",
-      "featureList": [
-        "Markdown and HTML source editing with syntax highlighting",
-        "WYSIWYG visual editing for Markdown and HTML",
-        "Split view editing source and visual side by side",
-        "Live preview with Mermaid diagrams and KaTeX math",
-        "AI output cleanup: strip chat preambles, unwrap whole-response code fences, normalize headings",
-        "Copy as Markdown, rich HTML, or plain text",
-        "Export as Markdown file, standalone HTML, or print to PDF",
-        "Offline-first PWA, installable on desktop and mobile",
-        "Local-first storage in IndexedDB, no upload, no document data leaves your device",
-        "Light and dark themes"
-      ],
-      "screenshot": "https://markdown.ai.id/og-image.png"
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://www.sintaks.dev/#organization",
+          "name": "Sintaks.dev",
+          "alternateName": "Sintaks",
+          "url": "https://www.sintaks.dev",
+          "description": "Sintaks.dev builds free, local-first web tools, including the Markdown and HTML editor at markdown.ai.id.",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://markdown.ai.id/icons/icon-512.png",
+            "contentUrl": "https://markdown.ai.id/icons/icon-512.png",
+            "width": 512,
+            "height": 512,
+            "caption": "Markdown.ai.id by Sintaks.dev"
+          },
+          "sameAs": [
+            "https://github.com/sintaksdev",
+            "https://github.com/sintaksdev/markdown-editor"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://markdown.ai.id/#website",
+          "name": "Markdown.ai.id",
+          "alternateName": "Sintaks.dev Markdown Editor",
+          "url": "https://markdown.ai.id/",
+          "inLanguage": "en",
+          "publisher": { "@id": "https://www.sintaks.dev/#organization" }
+        },
+        {
+          "@type": "WebPage",
+          "@id": "https://markdown.ai.id/#webpage",
+          "url": "https://markdown.ai.id/",
+          "name": "Markdown.ai.id by Sintaks.dev — Markdown & HTML editor",
+          "description": "Free, open-source Markdown and HTML editor that cleans up AI-generated output. Live preview with Mermaid and KaTeX, WYSIWYG editing, offline PWA. No account, no upload.",
+          "isPartOf": { "@id": "https://markdown.ai.id/#website" },
+          "about": { "@id": "https://markdown.ai.id/#app" },
+          "primaryImageOfPage": {
+            "@type": "ImageObject",
+            "url": "https://markdown.ai.id/og-image.png",
+            "width": 1200,
+            "height": 630
+          },
+          "inLanguage": "en",
+          "datePublished": "2026-12-21",
+          "dateModified": "2026-12-23",
+          "publisher": { "@id": "https://www.sintaks.dev/#organization" },
+          "hasPart": [
+            { "@id": "https://markdown.ai.id/#faq" },
+            { "@id": "https://markdown.ai.id/#howto" }
+          ]
+        },
+        {
+          "@type": "WebApplication",
+          "@id": "https://markdown.ai.id/#app",
+          "name": "Sintaks.dev Markdown Editor",
+          "alternateName": "markdown.ai.id",
+          "url": "https://markdown.ai.id/",
+          "description": "A lightweight, offline-first Markdown and HTML editor for cleaning up output from AI assistants. Runs entirely in the browser: documents stay in IndexedDB on the device, nothing is uploaded, and no account is required.",
+          "applicationCategory": "DeveloperApplication",
+          "applicationSubCategory": "Text Editor",
+          "operatingSystem": "Any",
+          "browserRequirements": "Requires JavaScript",
+          "inLanguage": "en",
+          "isAccessibleForFree": true,
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+          "license": "https://github.com/sintaksdev/markdown-editor/blob/main/LICENSE",
+          "publisher": { "@id": "https://www.sintaks.dev/#organization" },
+          "isPartOf": { "@id": "https://markdown.ai.id/#website" },
+          "codeRepository": "https://github.com/sintaksdev/markdown-editor",
+          "featureList": [
+            "Markdown and HTML source editing with syntax highlighting",
+            "WYSIWYG visual editing for Markdown and HTML",
+            "Split view editing source and visual side by side",
+            "Live preview with Mermaid diagrams and KaTeX math",
+            "AI output cleanup: strip chat preambles, unwrap whole-response code fences, normalize headings",
+            "Copy as Markdown, rich HTML, or plain text",
+            "Export as Markdown file, standalone HTML, or print to PDF",
+            "Offline-first PWA, installable on desktop and mobile",
+            "Local-first storage in IndexedDB, no upload, no document data leaves your device",
+            "Open a Markdown or HTML file directly from a URL",
+            "Light and dark themes"
+          ],
+          "screenshot": "https://markdown.ai.id/og-image.png"
+        },
+        {
+          "@type": "HowTo",
+          "@id": "https://markdown.ai.id/#howto",
+          "name": "How to clean up AI-generated Markdown",
+          "description": "Turn a messy Markdown or HTML response from ChatGPT, Claude, or another AI assistant into a clean document, without uploading it anywhere.",
+          "totalTime": "PT2M",
+          "estimatedCost": { "@type": "MonetaryAmount", "currency": "USD", "value": "0" },
+          "tool": [{ "@type": "HowToTool", "name": "A web browser" }],
+          "step": [
+            {
+              "@type": "HowToStep",
+              "position": 1,
+              "name": "Copy the response",
+              "text": "Copy the response from the AI assistant, including any code fences and chat preamble."
+            },
+            {
+              "@type": "HowToStep",
+              "position": 2,
+              "name": "Paste it into the editor",
+              "text": "Open markdown.ai.id and paste it into the editor, or use Files then Paste as new document."
+            },
+            {
+              "@type": "HowToStep",
+              "position": 3,
+              "name": "Run the cleanup",
+              "text": "Choose Edit then Clean AI output and review the suggested changes before applying them."
+            },
+            {
+              "@type": "HowToStep",
+              "position": 4,
+              "name": "Check the preview",
+              "text": "Open Preview to confirm that tables, Mermaid diagrams, and math render correctly."
+            },
+            {
+              "@type": "HowToStep",
+              "position": 5,
+              "name": "Export the document",
+              "text": "Use Download copy, Export standalone HTML, or Print / Save as PDF to save the cleaned file."
+            }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://markdown.ai.id/#faq",
+          "isPartOf": { "@id": "https://markdown.ai.id/#webpage" },
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Is markdown.ai.id free to use?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. The editor is free and open source under the MIT license, with no account, no subscription, and no usage limits. You can also clone the repository and host it yourself."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Are my documents uploaded anywhere?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Documents are saved in your browser's IndexedDB storage on your own device. There is no account, no backend, and no server-side processing of document content. Only anonymous, cookie-free page views are counted."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does the editor work offline?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. After the first visit the editor installs as a PWA and works fully offline, including editing, preview, and export. Mermaid diagram rendering needs one online load before it is cached for offline use."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can it clean up Markdown copied from ChatGPT or Claude?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Clean AI output strips chat preambles and closers, unwraps code fences that wrap an entire response, and normalizes headings and list indentation. Every suggestion is shown for review before it is applied."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does it support Mermaid diagrams and LaTeX math?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. The preview renders Mermaid flowcharts, sequence diagrams, and other diagram types, and KaTeX renders inline and display math. You can insert both from the formatting bar or the right-click menu."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I edit HTML documents as well as Markdown?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Full HTML documents keep their head, title, and styles while you edit the body. The HTML preview runs in a sandboxed frame with scripts and remote media blocked unless you opt in."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I open a Markdown file directly from a URL?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Use Files then Open from URL, or link straight to the editor with the url query parameter, for example markdown.ai.id/?url=https://example.com/README.md. GitHub and GitLab file links are converted to their raw text form automatically."
+              }
+            }
+          ]
+        }
+      ]
     }
     </script>
     <style>
@@ -128,6 +292,49 @@
       }
       @media (prefers-color-scheme: dark) {
         html:not([data-theme='light']) body { background: #0f1319; }
+      }
+
+      /*
+        Page content below the editor. It sits outside #app so it survives
+        hydration, which keeps the FAQPage and HowTo structured data matching
+        what is actually rendered.
+      */
+      .site-footer {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 2rem 1.5rem 4rem;
+        font-family: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-size: 0.95rem;
+        line-height: 1.65;
+        color: #3b4453;
+        border-top: 1px solid #dde4ee;
+      }
+      .site-footer h2 { font-size: 1.15rem; margin: 0 0 0.5rem; color: #14181f; }
+      .site-footer p { margin: 0 0 0.75rem; }
+      .site-footer a { color: #0062e1; }
+      .site-footer details {
+        margin-top: 0.75rem;
+        border: 1px solid #dde4ee;
+        border-radius: 10px;
+        padding: 0.6rem 0.9rem;
+      }
+      .site-footer summary {
+        cursor: pointer;
+        font-weight: 700;
+        color: #14181f;
+      }
+      .site-footer h3 { font-size: 0.95rem; margin: 1rem 0 0.25rem; color: #14181f; }
+      .site-footer ol { margin: 0.5rem 0 0; padding-left: 1.3rem; }
+      .site-footer ol li { margin-bottom: 0.35rem; }
+      .site-footer__meta { margin-top: 1.5rem; font-size: 0.85rem; color: #5b6472; }
+      @media (prefers-color-scheme: dark) {
+        .site-footer { color: #b8c4d6; border-top-color: #253044; }
+        .site-footer h2,
+        .site-footer summary,
+        .site-footer h3 { color: #e8edf5; }
+        .site-footer a { color: #6ea8ff; }
+        .site-footer details { border-color: #253044; }
+        .site-footer__meta { color: #9aa5b5; }
       }
     </style>
   </head>
@@ -183,6 +390,130 @@
         <p class="loading-note">Loading the editor…</p>
       </main>
     </div>
+
+    <footer class="site-footer" id="about">
+      <h2>About Markdown.ai.id</h2>
+      <p>
+        Markdown.ai.id is a free, open-source Markdown and HTML editor built for output that comes
+        out of AI assistants. It runs entirely in your browser, keeps every document on your own
+        device, and needs no account. It is published by
+        <a href="https://www.sintaks.dev">sintaks.dev</a>.
+      </p>
+
+      <details>
+        <summary>What you can do in the editor</summary>
+        <ul>
+          <li>
+            <strong>Edit two ways.</strong> Write Markdown or HTML in a source editor with syntax
+            highlighting, format text in a visual WYSIWYG editor, or use split view to see both side
+            by side. An optional Vim keymap is available for the source editor.
+          </li>
+          <li>
+            <strong>Preview what you wrote.</strong> The preview renders syntax-highlighted code
+            blocks, Mermaid flowcharts and sequence diagrams, KaTeX inline and display math, tables,
+            and task lists.
+          </li>
+          <li>
+            <strong>Clean up chatbot output.</strong> One pass strips preambles and closers, unwraps
+            a code fence that wraps a whole response, and normalizes headings and list indentation,
+            with every change shown for review first.
+          </li>
+          <li>
+            <strong>Move the text where you need it.</strong> Copy as Markdown, as rich HTML for
+            Notion, Google Docs, or Gmail, or as plain text. Export a Markdown file, a standalone
+            HTML document with styles, or print to PDF.
+          </li>
+          <li>
+            <strong>Keep documents self-contained.</strong> Paste or drop images, video, and audio
+            and they are embedded in the document, so a single file still works offline on another
+            device.
+          </li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>How to clean up AI-generated Markdown</summary>
+        <ol>
+          <li>
+            <strong>Copy the response</strong> from the AI assistant, including any code fences and
+            chat preamble.
+          </li>
+          <li>
+            <strong>Paste it into the editor:</strong> open markdown.ai.id and paste it into the
+            editor, or use Files then Paste as new document.
+          </li>
+          <li>
+            <strong>Run the cleanup:</strong> choose Edit then Clean AI output and review the
+            suggested changes before applying them.
+          </li>
+          <li>
+            <strong>Check the preview:</strong> open Preview to confirm that tables, Mermaid
+            diagrams, and math render correctly.
+          </li>
+          <li>
+            <strong>Export the document:</strong> use Download copy, Export standalone HTML, or
+            Print / Save as PDF to save the cleaned file.
+          </li>
+        </ol>
+      </details>
+
+      <details>
+        <summary>Frequently asked questions</summary>
+
+        <h3>Is markdown.ai.id free to use?</h3>
+        <p>
+          Yes. The editor is free and open source under the MIT license, with no account, no
+          subscription, and no usage limits. You can also clone the repository and host it yourself.
+        </p>
+
+        <h3>Are my documents uploaded anywhere?</h3>
+        <p>
+          No. Documents are saved in your browser's IndexedDB storage on your own device. There is
+          no account, no backend, and no server-side processing of document content. Only anonymous,
+          cookie-free page views are counted.
+        </p>
+
+        <h3>Does the editor work offline?</h3>
+        <p>
+          Yes. After the first visit the editor installs as a PWA and works fully offline, including
+          editing, preview, and export. Mermaid diagram rendering needs one online load before it is
+          cached for offline use.
+        </p>
+
+        <h3>Can it clean up Markdown copied from ChatGPT or Claude?</h3>
+        <p>
+          Yes. Clean AI output strips chat preambles and closers, unwraps code fences that wrap an
+          entire response, and normalizes headings and list indentation. Every suggestion is shown
+          for review before it is applied.
+        </p>
+
+        <h3>Does it support Mermaid diagrams and LaTeX math?</h3>
+        <p>
+          Yes. The preview renders Mermaid flowcharts, sequence diagrams, and other diagram types,
+          and KaTeX renders inline and display math. You can insert both from the formatting bar or
+          the right-click menu.
+        </p>
+
+        <h3>Can I edit HTML documents as well as Markdown?</h3>
+        <p>
+          Yes. Full HTML documents keep their head, title, and styles while you edit the body. The
+          HTML preview runs in a sandboxed frame with scripts and remote media blocked unless you
+          opt in.
+        </p>
+
+        <h3>Can I open a Markdown file directly from a URL?</h3>
+        <p>
+          Yes. Use Files then Open from URL, or link straight to the editor with the url query
+          parameter, for example markdown.ai.id/?url=https://example.com/README.md. GitHub and GitLab
+          file links are converted to their raw text form automatically.
+        </p>
+      </details>
+
+      <p class="site-footer__meta">
+        Markdown.ai.id by <a href="https://www.sintaks.dev">sintaks.dev</a> ·
+        <a href="https://github.com/sintaksdev/markdown-editor">GitHub repository</a> · MIT license
+      </p>
+    </footer>
     <noscript>
       <p>
         Sintaks.dev Markdown Editor is a free, offline-first Markdown and HTML editor that runs

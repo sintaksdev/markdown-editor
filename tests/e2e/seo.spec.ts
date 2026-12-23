@@ -1,0 +1,100 @@
+import { expect, test, type Page } from '@playwright/test';
+
+interface SchemaNode {
+  '@type'?: string | string[];
+  '@id'?: string;
+  name?: string;
+  logo?: { url?: string };
+  mainEntity?: { name?: string }[];
+  step?: { text?: string }[];
+}
+
+const readGraph = async (page: Page) =>
+  page.evaluate(() => {
+    const script = document.querySelector<HTMLScriptElement>(
+      'script[type="application/ld+json"]',
+    );
+    return script?.textContent ?? '';
+  });
+
+const typesOf = (nodes: SchemaNode[]): string[] =>
+  nodes.flatMap((node) => (Array.isArray(node['@type']) ? node['@type'] : [node['@type'] ?? '']));
+
+test('keeps the page title and description within the search snippet limits', async ({ page }) => {
+  await page.goto('/');
+
+  const title = await page.title();
+  expect(title.length).toBeGreaterThanOrEqual(10);
+  expect(title.length).toBeLessThanOrEqual(70);
+
+  const description = await page
+    .locator('meta[name="description"]')
+    .getAttribute('content')
+    .then((value) => value ?? '');
+  expect(description.length).toBeGreaterThanOrEqual(50);
+  expect(description.length).toBeLessThanOrEqual(200);
+});
+
+test('publishes an Organization, WebPage, WebApplication, FAQPage and HowTo graph', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const raw = await readGraph(page);
+  expect(raw).not.toBe('');
+
+  const graph = JSON.parse(raw) as { '@graph'?: SchemaNode[] };
+  const nodes = graph['@graph'] ?? [];
+  expect(nodes.length).toBeGreaterThan(0);
+
+  const types = typesOf(nodes);
+  for (const required of [
+    'Organization',
+    'WebSite',
+    'WebPage',
+    'WebApplication',
+    'FAQPage',
+    'HowTo',
+  ]) {
+    expect(types, `missing ${required} schema`).toContain(required);
+  }
+
+  const organization = nodes.find((node) => node['@type'] === 'Organization');
+  expect(organization?.name).toBe('Sintaks.dev');
+  expect(organization?.logo?.url).toMatch(/^https:\/\/markdown\.ai\.id\/.+\.png$/);
+
+  const faq = nodes.find((node) => node['@type'] === 'FAQPage');
+  expect(faq?.mainEntity?.length ?? 0).toBeGreaterThanOrEqual(3);
+
+  const howTo = nodes.find((node) => node['@type'] === 'HowTo');
+  expect(howTo?.step?.length ?? 0).toBeGreaterThanOrEqual(3);
+});
+
+test('answers every schema FAQ question in the page markup', async ({ page }) => {
+  await page.goto('/');
+  const raw = await readGraph(page);
+  const graph = JSON.parse(raw) as { '@graph'?: SchemaNode[] };
+  const faq = (graph['@graph'] ?? []).find((node) => node['@type'] === 'FAQPage');
+  const questions = (faq?.mainEntity ?? []).map((question) => question.name ?? '');
+  expect(questions.length).toBeGreaterThanOrEqual(3);
+
+  const body = ((await page.locator('body').textContent()) ?? '').replace(/\s+/g, ' ');
+  for (const question of questions) {
+    expect(body, `question missing from markup: ${question}`).toContain(question);
+  }
+});
+
+test('keeps enough page text for answer engines to quote', async ({ page }) => {
+  await page.goto('/');
+  const body = ((await page.locator('body').textContent()) ?? '').replace(/\s+/g, ' ');
+  const words = body.split(' ').filter((word) => /[a-z0-9]/i.test(word));
+  expect(words.length).toBeGreaterThanOrEqual(500);
+});
+
+test('publishes an llms.txt summary for answer engines', async ({ request }) => {
+  const response = await request.get('/llms.txt');
+  expect(response.ok()).toBe(true);
+  const body = await response.text();
+  expect(body).toContain('# Sintaks.dev Markdown Editor');
+  expect(body).toContain('Frequently asked questions');
+  expect(body).toContain('https://markdown.ai.id/');
+});
