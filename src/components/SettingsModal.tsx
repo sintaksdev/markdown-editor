@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { EditorPreferences, ThemePreference, ViewMode } from '../lib/types';
+import type { UpdateCheckResult } from '../state/pwa';
 import Modal from './Modal';
 
 interface SettingsModalProps {
@@ -7,19 +8,36 @@ interface SettingsModalProps {
   onChange: <Key extends keyof EditorPreferences>(key: Key, value: EditorPreferences[Key]) => void;
   onRequestPersistentStorage: () => void;
   onOpenShortcuts: () => void;
+  onOpenAbout: () => void;
+  needRefresh: boolean;
+  onCheckUpdates: () => Promise<UpdateCheckResult>;
+  onApplyUpdate: () => void;
   onClose: () => void;
 }
 
 const MODES: ViewMode[] = ['split', 'source', 'wysiwyg', 'preview'];
+
+const UPDATE_HINT: Record<UpdateCheckResult, string> = {
+  'update-available': 'A new version is ready to load.',
+  'up-to-date': 'You are on the latest version.',
+  unavailable: 'Offline updates are unavailable in this browser session.',
+  error: 'Could not check for updates right now.',
+};
 
 export default function SettingsModal({
   preferences,
   onChange,
   onRequestPersistentStorage,
   onOpenShortcuts,
+  onOpenAbout,
+  needRefresh,
+  onCheckUpdates,
+  onApplyUpdate,
   onClose,
 }: SettingsModalProps) {
   const [usage, setUsage] = useState<string>('');
+  const [checking, setChecking] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState<UpdateCheckResult | null>(null);
 
   useEffect(() => {
     void navigator.storage?.estimate?.().then((estimate) => {
@@ -27,6 +45,27 @@ export default function SettingsModal({
       setUsage(`${(used / 1024 / 1024).toFixed(1)} MB used in this browser`);
     });
   }, []);
+
+  const handleCheckUpdates = async () => {
+    if (needRefresh || updateStatus === 'update-available') {
+      onApplyUpdate();
+      return;
+    }
+    setChecking(true);
+    setUpdateStatus(null);
+    const result = await onCheckUpdates();
+    setChecking(false);
+    setUpdateStatus(result);
+  };
+
+  const hasUpdate = needRefresh || updateStatus === 'update-available';
+  const updateHint = checking
+    ? 'Checking for updates…'
+    : hasUpdate
+      ? UPDATE_HINT['update-available']
+      : updateStatus
+        ? UPDATE_HINT[updateStatus]
+        : 'Check for a newer version of the app.';
 
   return (
     <Modal
@@ -185,6 +224,31 @@ export default function SettingsModal({
         </span>
         <button type="button" class="btn" onClick={onRequestPersistentStorage}>
           Request persistent storage
+        </button>
+      </div>
+
+      <div class="field">
+        <span class="field__label">
+          Updates
+          <span class="field__hint">{updateHint}</span>
+        </span>
+        <button
+          type="button"
+          class={hasUpdate ? 'btn btn--primary' : 'btn'}
+          disabled={checking}
+          onClick={() => void handleCheckUpdates()}
+        >
+          {checking ? 'Checking…' : hasUpdate ? 'Reload to update' : 'Check for updates'}
+        </button>
+      </div>
+
+      <div class="field">
+        <span class="field__label">
+          About
+          <span class="field__hint">About Markdown.ai.id by sintaks.dev and how-to guide.</span>
+        </span>
+        <button type="button" class="btn" onClick={onOpenAbout}>
+          About
         </button>
       </div>
     </Modal>

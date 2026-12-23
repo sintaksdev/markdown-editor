@@ -5,6 +5,7 @@ import {
   fetchRemoteFile,
   filenameFromUrl,
   normalizeRawUrl,
+  resolveRelativeImageUrls,
   validateRemoteUrl,
 } from '../../src/lib/remoteFile';
 
@@ -169,5 +170,65 @@ describe('fetchRemoteFile', () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
     const result = await fetchRemoteFile('https://example.com/blocked.md');
     expect('error' in result && result.error).toContain('CORS');
+  });
+
+  it('resolves relative images against the normalized raw URL', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('![Demo](docs/images/demo.png)', {
+        status: 200,
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      }),
+    );
+
+    const result = await fetchRemoteFile(
+      'https://github.com/sintaksdev/markdown-editor/blob/main/README.md',
+    );
+    expect('content' in result && result.content).toBe(
+      '![Demo](https://raw.githubusercontent.com/sintaksdev/markdown-editor/main/docs/images/demo.png)',
+    );
+  });
+});
+
+describe('resolveRelativeImageUrls', () => {
+  const base = 'https://raw.githubusercontent.com/sintaksdev/markdown-editor/main/docs/guide.md';
+
+  it('rewrites relative Markdown and HTML image paths', () => {
+    const input = [
+      '![Light](images/light.png)',
+      '![Parent](../screenshot.png "Preview")',
+      '![Root](/root.png)',
+      '![Angle](<my image.png>)',
+      '<img src="./icon.svg" alt="Icon" />',
+    ].join('\n');
+
+    expect(resolveRelativeImageUrls(input, base)).toBe(
+      [
+        '![Light](https://raw.githubusercontent.com/sintaksdev/markdown-editor/main/docs/images/light.png)',
+        '![Parent](https://raw.githubusercontent.com/sintaksdev/markdown-editor/main/screenshot.png "Preview")',
+        '![Root](https://raw.githubusercontent.com/root.png)',
+        '![Angle](<https://raw.githubusercontent.com/sintaksdev/markdown-editor/main/docs/my%20image.png>)',
+        '<img src="https://raw.githubusercontent.com/sintaksdev/markdown-editor/main/docs/icon.svg" alt="Icon" />',
+      ].join('\n'),
+    );
+  });
+
+  it('leaves absolute, data, blob, and code-quoted images untouched', () => {
+    const input = [
+      '![Abs](https://example.com/a.png)',
+      '![Data](data:image/png;base64,abc)',
+      'Inline `![Code](rel.png)` sample',
+      '```md',
+      '![Fenced](rel.png)',
+      '```',
+    ].join('\n');
+
+    expect(resolveRelativeImageUrls(input, base)).toBe(input);
+  });
+
+  it('skips Markdown syntax when markdown mode is off (HTML files)', () => {
+    const input = '<p>![NotAnImage](a.png)</p><img src="images/b.png">';
+    expect(resolveRelativeImageUrls(input, base, { markdown: false })).toBe(
+      '<p>![NotAnImage](a.png)</p><img src="https://raw.githubusercontent.com/sintaksdev/markdown-editor/main/docs/images/b.png">',
+    );
   });
 });

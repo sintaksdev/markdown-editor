@@ -244,7 +244,8 @@ textarea {
   color: var(--base-content);
 }
 
-.segmented button[aria-pressed='true'] {
+.segmented button[aria-pressed='true'],
+.segmented button[aria-selected='true'] {
   background: var(--surface-raised);
   color: var(--base-content);
   box-shadow: var(--shadow-sm);
@@ -2030,6 +2031,23 @@ body:has(.modal-backdrop) .toasts {
   margin-top: var(--space-2) !important;
   font-size: 12px !important;
   color: var(--muted-content);
+}
+
+.help-modal__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-right: auto;
+}
+
+.help-modal__faq {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.help-modal__faq-item h3 {
+  margin: 0 0 var(--space-1);
 }
 
 /* ---------- Visual editor KaTeX & Mermaid blocks ---------- */

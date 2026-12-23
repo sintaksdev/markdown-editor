@@ -1,11 +1,10 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DocumentRecord, DocType, ThemePreference } from '../lib/types';
-import { MARKDOWN_HELP } from '../lib/markdownHelp';
 import Icon, { type IconName } from './Icon';
 import Logo from './Logo';
 
-export type Section = 'files' | 'edit' | 'export' | 'help';
+export type Section = 'files' | 'edit' | 'export';
 type Panel =
   | 'docs'
   | 'settings'
@@ -57,7 +56,6 @@ const SECTIONS: { id: Section; label: string; icon: IconName; hint: string }[] =
   { id: 'files', label: 'Files', icon: 'documents', hint: 'Browse your local documents' },
   { id: 'edit', label: 'Edit', icon: 'edit', hint: 'Clean up, review, or convert this document' },
   { id: 'export', label: 'Export', icon: 'export', hint: 'Copy, print, or export this document' },
-  { id: 'help', label: 'Help', icon: 'help', hint: 'Concise Markdown cheat sheet and shortcuts' },
 ];
 
 /** Called after an action runs; the phone menu uses it to close itself. */
@@ -254,68 +252,6 @@ function SectionBody({ section, props, openInEditor }: SectionBodyProps) {
           ) : null}
         </>
       ) : null}
-      {section === 'help' ? (
-        <>
-          <h3 class="activity__label">Markdown cheat sheet</h3>
-          <div class="cheat-sheet">
-            {MARKDOWN_HELP.map((group) => (
-              <div key={group.id} class="cheat-sheet__group">
-                <div class="cheat-sheet__heading">{group.title}</div>
-                {group.items.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    class="cheat-sheet__row"
-                    title={`Insert ${item.label}`}
-                    onClick={() => openInEditor(() => props.onInsertSnippet(item.insert))}
-                  >
-                    <span class="cheat-sheet__label">{item.label}</span>
-                    <code class="cheat-sheet__syntax">{item.syntax}</code>
-                  </button>
-                ))}
-              </div>
-            ))}
-          </div>
-          <h3 class="activity__label">Reference</h3>
-          <Action
-            icon="search"
-            label="Search & insert snippets"
-            run={() => props.onOpenPanel('help')}
-          />
-          <Action
-            icon="help"
-            label="Keyboard shortcuts"
-            run={() => props.onOpenPanel('shortcuts')}
-          />
-          <Action
-            icon="file"
-            label="Open welcome guide"
-            run={() => openInEditor(props.onOpenWelcomeGuide)}
-          />
-          <Action
-            icon="eye"
-            label="Privacy and analytics"
-            run={() => props.onOpenPanel('privacy')}
-            hint="What is stored on this device and what is counted"
-          />
-          <Action
-            icon="help"
-            label="About & FAQ"
-            run={() => props.onOpenPanel('about')}
-            hint="About Markdown.ai.id, how-to guide, and common questions"
-          />
-          <a
-            class="btn btn--ghost activity__action"
-            href="https://github.com/sintaksdev/markdown-editor"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-tooltip="View source code on GitHub"
-          >
-            <Icon name="code" />
-            <span>GitHub repository</span>
-          </a>
-        </>
-      ) : null}
     </>
   );
 }
@@ -437,6 +373,7 @@ export default function Workbench(props: WorkbenchProps) {
                 );
               })}
               <div class="drawer__sep" />
+              <Action icon="help" label="Help & FAQ" run={() => props.onOpenPanel('help')} />
               <Action icon="settings" label="Settings" run={() => props.onOpenPanel('settings')} />
               <Action
                 icon={props.theme === 'dark' ? 'moon' : props.theme === 'light' ? 'sun' : 'monitor'}
@@ -487,6 +424,16 @@ export default function Workbench(props: WorkbenchProps) {
               {item.label}
             </button>
           ))}
+          <button
+            type="button"
+            class="btn btn--ghost activity-tab"
+            data-tooltip="Markdown syntax help and FAQ"
+            data-tooltip-side="rail"
+            onClick={() => props.onOpenPanel('help')}
+          >
+            <Icon name="help" size={20} />
+            Help
+          </button>
           <span class="activity-rail__spacer" />
           <button
             type="button"

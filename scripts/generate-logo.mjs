@@ -72,4 +72,8 @@ writeFileSync(
   'public/favicon.svg',
   mark({ fill: '#0052be', ink: '#fdfdfe', radius: 14, standalone: true }),
 );
+writeFileSync(
+  'public/icons/icon.svg',
+  mark({ fill: '#0052be', ink: '#fdfdfe', radius: 14, standalone: true }),
+);
 console.log('wrote the Markdown.ai.id by Sintaks.dev lockup, mark, and favicon assets');

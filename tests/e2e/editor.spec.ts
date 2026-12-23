@@ -287,7 +287,7 @@ test('looks up and inserts Markdown syntax from the helper', async ({ page }) =>
 
   await openSection(page, 'Edit');
   await page.getByRole('button', { name: 'Markdown syntax help' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Markdown help' });
+  const dialog = page.getByRole('dialog', { name: 'Help' });
   await expect(dialog).toBeVisible();
 
   await dialog.getByLabel('Find Markdown syntax').fill('table');
@@ -299,11 +299,11 @@ test('looks up and inserts Markdown syntax from the helper', async ({ page }) =>
   await openSection(page, 'Edit');
   await page.getByRole('button', { name: 'Markdown syntax help' }).click();
   await page
-    .getByRole('dialog', { name: 'Markdown help' })
+    .getByRole('dialog', { name: 'Help' })
     .getByLabel('Find Markdown syntax')
     .fill('mermaid');
   await page
-    .getByRole('dialog', { name: 'Markdown help' })
+    .getByRole('dialog', { name: 'Help' })
     .getByRole('button', { name: 'Insert Mermaid diagram' })
     .click();
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
@@ -446,7 +446,7 @@ test('runs app shortcuts that avoid browser keys', async ({ page, isMobile }) =>
   }
 
   await page.keyboard.press('Alt+Shift+M');
-  await expect(page.getByRole('dialog', { name: 'Markdown help' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Help' })).toBeVisible();
 });
 
 test('keeps editor formatting shortcuts working and out of text fields', async ({ page }) => {

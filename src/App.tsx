@@ -964,6 +964,10 @@ export default function App() {
             );
           }}
           onOpenShortcuts={() => setPanel('shortcuts')}
+          onOpenAbout={() => setPanel('about')}
+          needRefresh={pwa.needRefresh}
+          onCheckUpdates={pwa.checkForUpdates}
+          onApplyUpdate={pwa.update}
           onClose={() => setPanel(null)}
         />
       ) : null}
@@ -999,7 +1003,13 @@ export default function App() {
       ) : null}
 
       {panel === 'help' ? (
-        <MarkdownHelp onInsert={insertSnippet} onClose={() => setPanel(null)} />
+        <MarkdownHelp
+          onInsert={insertSnippet}
+          onOpenShortcuts={() => setPanel('shortcuts')}
+          onOpenPrivacy={() => setPanel('privacy')}
+          onOpenAbout={() => setPanel('about')}
+          onClose={() => setPanel(null)}
+        />
       ) : null}
 
       {panel === 'math' ? (
@@ -1030,6 +1040,7 @@ export default function App() {
       {panel === 'about' ? (
         <AboutDialog
           onClose={() => setPanel(null)}
+          onOpenHelp={() => setPanel('help')}
           onOpenPrivacy={() => setPanel('privacy')}
         />
       ) : null}

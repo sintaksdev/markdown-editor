@@ -57,6 +57,6 @@ test('markdown help dialog has no serious accessibility violations', async ({ pa
   await page.goto('/');
   await openSection(page, 'Edit');
   await page.getByRole('button', { name: 'Markdown syntax help' }).click();
-  await expect(page.getByRole('dialog', { name: 'Markdown help' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Help' })).toBeVisible();
   expect(await seriousViolations(page, '[role="dialog"]')).toEqual([]);
 });

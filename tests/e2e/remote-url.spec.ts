@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openSection } from './helpers';
+import { openMenu, openSection } from './helpers';
 
 test('auto-loads a remote Markdown file from ?url= and cleans the address bar', async ({ page }) => {
   await page.route('https://example.test/guide.md', (route) =>
@@ -48,10 +48,11 @@ test('opens a remote file from the Open from URL modal', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'Document name' })).toHaveValue('notes.md');
 });
 
-test('explains what is measured from the Help section', async ({ page }) => {
+test('explains what is measured from the Help dialog', async ({ page }) => {
   await page.goto('/');
-  await openSection(page, 'Help');
-  await page.getByRole('button', { name: 'Privacy and analytics' }).click();
+  await openMenu(page);
+  await page.getByRole('button', { name: /^Help/ }).click();
+  await page.getByRole('dialog', { name: 'Help' }).getByRole('button', { name: 'Privacy' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Privacy' });
   await expect(dialog).toContainText('Your documents stay on this device');

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openSection } from './helpers';
+import { openMenu } from './helpers';
 
 interface SchemaNode {
   '@type'?: string | string[];
@@ -70,7 +70,7 @@ test('publishes an Organization, WebPage, WebApplication, FAQPage and HowTo grap
   expect(howTo?.step?.length ?? 0).toBeGreaterThanOrEqual(3);
 });
 
-test('answers every schema FAQ question in the raw HTML and About dialog', async ({
+test('answers every schema FAQ question in the raw HTML and Help dialog', async ({
   page,
   request,
 }) => {
@@ -89,13 +89,28 @@ test('answers every schema FAQ question in the raw HTML and About dialog', async
   // The full-viewport editor must not render a scrollable footer below it.
   await expect(page.locator('#about')).toHaveCount(0);
 
-  await openSection(page, 'Help');
-  await page.getByRole('button', { name: 'About & FAQ' }).click();
-  const dialog = page.getByRole('dialog', { name: 'About Markdown.ai.id' });
-  await expect(dialog).toBeVisible();
+  await openMenu(page);
+  await page.getByRole('button', { name: /^Help/ }).click();
+  const helpDialog = page.getByRole('dialog', { name: 'Help' });
+  await expect(helpDialog).toBeVisible();
+  await helpDialog.getByRole('tab', { name: 'FAQ' }).click();
   for (const question of questions) {
-    await expect(dialog, `question missing from About dialog: ${question}`).toContainText(question);
+    await expect(helpDialog, `question missing from Help FAQ: ${question}`).toContainText(question);
   }
+
+  // Filter narrows the FAQ list.
+  await helpDialog.getByLabel('Filter FAQ').fill('offline');
+  await expect(helpDialog).toContainText('Does the editor work offline?');
+  await expect(helpDialog).not.toContainText('Is markdown.ai.id free to use?');
+
+  // About modal has a backlink to sintaks.dev.
+  await helpDialog.getByRole('button', { name: 'About' }).click();
+  const aboutDialog = page.getByRole('dialog', { name: 'About Markdown.ai.id' });
+  await expect(aboutDialog).toBeVisible();
+  await expect(aboutDialog.getByRole('link', { name: 'sintaks.dev' }).first()).toHaveAttribute(
+    'href',
+    'https://www.sintaks.dev',
+  );
 });
 
 test('keeps enough raw HTML text for answer engines to quote', async ({ request }) => {

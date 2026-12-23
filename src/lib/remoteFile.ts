@@ -104,6 +104,86 @@ const isBinaryContentType = (contentType: string | null): boolean => {
   return BINARY_TYPE_RE.test(base);
 };
 
+const ABSOLUTE_OR_SPECIAL_RE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i;
+const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})/;
+const MD_IMAGE_RE = /!\[([^\]]*)\]\(\s*(<[^>\n]+>|[^\s)]+)([^)]*)\)/g;
+const HTML_IMG_SRC_RE = /(<img\b[^>]*?\bsrc=)(["'])([^"']+)\2/gi;
+
+const resolveAssetUrl = (raw: string, base: URL): string => {
+  const trimmed = raw.trim();
+  if (!trimmed || ABSOLUTE_OR_SPECIAL_RE.test(trimmed)) return raw;
+  try {
+    return new URL(trimmed, base).toString();
+  } catch {
+    return raw;
+  }
+};
+
+const rewriteImagesInSegment = (segment: string, base: URL, markdown: boolean): string => {
+  let out = segment.replace(HTML_IMG_SRC_RE, (_, prefix: string, quote: string, src: string) => {
+    return `${prefix}${quote}${resolveAssetUrl(src, base)}${quote}`;
+  });
+  if (markdown) {
+    out = out.replace(MD_IMAGE_RE, (_, alt: string, rawTarget: string, rest: string) => {
+      const wrapped = rawTarget.startsWith('<') && rawTarget.endsWith('>');
+      const target = wrapped ? rawTarget.slice(1, -1) : rawTarget;
+      const resolved = resolveAssetUrl(target, base);
+      return `![${alt}](${wrapped ? `<${resolved}>` : resolved}${rest})`;
+    });
+  }
+  return out;
+};
+
+/**
+ * Resolves relative image paths inside fetched Markdown or HTML against the
+ * file's URL so images render instead of resolving against markdown.ai.id.
+ * Leaves fenced code blocks, inline code spans, absolute URLs, and data/blob
+ * URLs untouched.
+ */
+export const resolveRelativeImageUrls = (
+  content: string,
+  baseUrl: string,
+  options: { markdown?: boolean } = {},
+): string => {
+  let base: URL;
+  try {
+    base = new URL(baseUrl);
+  } catch {
+    return content;
+  }
+  const markdown = options.markdown ?? true;
+  if (!markdown) return rewriteImagesInSegment(content, base, false);
+
+  let fenceChar = '';
+  let fenceLen = 0;
+
+  return content
+    .split('\n')
+    .map((line) => {
+      const fenceMatch = line.match(FENCE_OPEN_RE);
+      if (!fenceChar && fenceMatch?.[1]) {
+        fenceChar = fenceMatch[1][0] ?? '';
+        fenceLen = fenceMatch[1].length;
+        return line;
+      }
+      if (fenceChar) {
+        const closeRe = new RegExp(`^ {0,3}${fenceChar}{${fenceLen},}\\s*$`);
+        if (closeRe.test(line)) {
+          fenceChar = '';
+          fenceLen = 0;
+        }
+        return line;
+      }
+
+      // Skip inline backtick code spans while rewriting the rest of the line.
+      const parts = line.split(/(`+[^`]*`+)/g);
+      return parts
+        .map((part, index) => (index % 2 === 1 ? part : rewriteImagesInSegment(part, base, true)))
+        .join('');
+    })
+    .join('\n');
+};
+
 export const fetchRemoteFile = async (
   rawUrl: string,
   externalSignal?: AbortSignal,
@@ -153,10 +233,15 @@ export const fetchRemoteFile = async (
       return { error: 'The URL returned an empty file.' };
     }
 
+    const resolvedUrl = response.url || targetUrl;
+    const name = filenameFromUrl(resolvedUrl, contentType);
+    const isHtml =
+      Boolean(contentType?.toLowerCase().includes('text/html')) || /\.html?$/i.test(name);
+
     return {
-      name: filenameFromUrl(response.url || targetUrl, contentType),
-      content,
-      url: response.url || targetUrl,
+      name,
+      content: resolveRelativeImageUrls(content, resolvedUrl, { markdown: !isHtml }),
+      url: resolvedUrl,
     };
   } catch (err) {
     if (timedOut) return { error: 'Loading timed out. Please try again.' };
