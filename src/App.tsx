@@ -15,6 +15,7 @@ import OutlineModal from './components/OutlineModal';
 import MarkdownHelp from './components/MarkdownHelp';
 import MathModal from './components/MathModal';
 import MermaidModal from './components/MermaidModal';
+import OpenUrlModal from './components/OpenUrlModal';
 import EditorContextMenu, { type ContextMenuState } from './components/EditorContextMenu';
 import DonateDialog from './components/DonateDialog';
 import ShortcutsDialog from './components/ShortcutsDialog';
@@ -26,6 +27,7 @@ import { setFenceLanguage } from './lib/fences';
 import { findShortcut } from './lib/shortcuts';
 import { sanitizeClipboardHtml } from './lib/pasteText';
 import { detectType } from './lib/detectType';
+import { extractUrlFromLocation, fetchRemoteFile } from './lib/remoteFile';
 import {
   imageFileToEmbed,
   isTextDocument,
@@ -87,6 +89,7 @@ type Panel =
   | 'donate'
   | 'math'
   | 'mermaid'
+  | 'open-url'
   | null;
 
 interface RichEditorProps {
@@ -143,6 +146,9 @@ export default function App() {
   const sourcePane = useRef<HTMLDivElement>(null);
   const richPane = useRef<HTMLDivElement>(null);
   const persistedOnce = useRef(false);
+  const pendingRemoteUrl = useRef<string | null>(
+    typeof window === 'undefined' ? null : extractUrlFromLocation(window.location),
+  );
 
   const pwa = usePwa();
 
@@ -718,6 +724,24 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Load a document linked via `?url=...` or `/https://...` once storage is ready.
+  useEffect(() => {
+    if (!ready.value || !pendingRemoteUrl.current) return;
+    const rawUrl = pendingRemoteUrl.current;
+    pendingRemoteUrl.current = null;
+    window.history.replaceState({}, '', '/');
+
+    notify('Loading file from URL…');
+    void fetchRemoteFile(rawUrl).then((result) => {
+      if ('error' in result) {
+        notify(result.error, { tone: 'error' });
+        return;
+      }
+      loadDocument({ name: result.name, content: result.content });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready.value]);
+
   if (!ready.value || !doc) {
     return (
       <div class="app">
@@ -984,6 +1008,13 @@ export default function App() {
       {panel === 'mermaid' ? (
         <MermaidModal
           onSave={(code) => insertSnippet(`\`\`\`mermaid\n${code}\n\`\`\`\n`)}
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
+
+      {panel === 'open-url' ? (
+        <OpenUrlModal
+          onLoaded={(file) => loadDocument({ name: file.name, content: file.content })}
           onClose={() => setPanel(null)}
         />
       ) : null}

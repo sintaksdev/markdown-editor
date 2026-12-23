@@ -6,7 +6,16 @@ import Icon, { type IconName } from './Icon';
 import Logo from './Logo';
 
 export type Section = 'files' | 'edit' | 'export' | 'help';
-type Panel = 'docs' | 'settings' | 'cleanup' | 'diff' | 'outline' | 'history' | 'help' | 'shortcuts';
+type Panel =
+  | 'docs'
+  | 'settings'
+  | 'cleanup'
+  | 'diff'
+  | 'outline'
+  | 'history'
+  | 'help'
+  | 'shortcuts'
+  | 'open-url';
 
 interface WorkbenchProps {
   doc: DocumentRecord;
@@ -116,6 +125,12 @@ function SectionBody({ section, props, openInEditor }: SectionBodyProps) {
                 hint="Open a Markdown or HTML file from this device"
               />
               <Action
+                icon="link"
+                label="Open from URL"
+                run={() => props.onOpenPanel('open-url')}
+                hint="Load a Markdown or HTML file from a web link"
+              />
+              <Action
                 icon="paste"
                 label="Paste at cursor"
                 run={() => props.onPasteAtCursor('rich')}
@@ -150,6 +165,14 @@ function SectionBody({ section, props, openInEditor }: SectionBodyProps) {
             run={() => props.onOpenPanel('docs')}
             hint="Search, rename, duplicate, or delete local documents"
           />
+          {!props.isDesktop ? (
+            <Action
+              icon="link"
+              label="Open from URL"
+              run={() => props.onOpenPanel('open-url')}
+              hint="Load a Markdown or HTML file from a web link"
+            />
+          ) : null}
           <Action icon="plus" label="New HTML document" run={() => openInEditor(props.onNewHtml)} />
           <Action
             icon="help"
