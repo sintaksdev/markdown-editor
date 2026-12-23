@@ -8,7 +8,8 @@ A lightweight, offline-first Markdown and HTML editor for cleaning up output fro
 Part of [sintaks.dev](https://sintaks.dev), deployed as a static app at **[markdown.ai.id](https://markdown.ai.id)**.
 
 Everything runs in the browser. Documents live in IndexedDB, nothing is uploaded, and there is no
-backend, account, or telemetry.
+backend or account. Usage is counted with Cloudflare Web Analytics — cookie-free and aggregate; it
+never receives document content, file names, or linked document URLs.
 
 ![The editor in split view, light theme](docs/images/screenshot-light.png)
 

@@ -2,14 +2,19 @@
 
 ## Scope
 
-The editor runs entirely in the browser. There is no backend, no account
-system, and no telemetry. The main security surface is content rendering:
+The editor runs entirely in the browser. There is no backend and no account
+system. The only outbound request is an anonymous page-view count from
+Cloudflare Web Analytics, injected at the CDN edge rather than by this
+repository. The main security surface is content rendering:
 
 - Markdown preview is sanitized with DOMPurify.
 - HTML preview runs in a sandboxed iframe with a strict Content Security
   Policy; scripts are never executed.
 - Mermaid diagrams render with `securityLevel: 'strict'`.
 - Remote media in HTML previews is blocked unless the user explicitly opts in.
+- No document content, file name, or linked document URL is ever sent to
+  analytics. A `?url=` value is stripped from the address bar by an inline
+  script before any deferred script reads the location.
 
 ## Reporting a vulnerability
 

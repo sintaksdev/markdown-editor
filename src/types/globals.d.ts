@@ -13,4 +13,6 @@ interface LaunchQueue {
 
 interface Window {
   launchQueue?: LaunchQueue;
+  /** Set by the inline bootstrap in index.html from `?url=` or `/https://...`. */
+  __linkedDocumentUrl?: string;
 }

@@ -16,6 +16,17 @@ test('auto-loads a remote Markdown file from ?url= and cleans the address bar', 
   await expect(page).toHaveURL(/\/$/);
 });
 
+test('strips the linked URL before the app boots so analytics never sees it', async ({ page }) => {
+  await page.goto('/?url=https%3A%2F%2Fexample.test%2Fsecret.md%3Ftoken%3Dabc123');
+
+  // The inline bootstrap resolves the link and clears the query string before any
+  // deferred script (including the analytics beacon) can read the location.
+  expect(await page.evaluate(() => window.__linkedDocumentUrl)).toBe(
+    'https://example.test/secret.md?token=abc123',
+  );
+  expect(await page.evaluate(() => window.location.search)).toBe('');
+});
+
 test('opens a remote file from the Open from URL modal', async ({ page }) => {
   await page.route('https://raw.githubusercontent.com/demo/repo/main/notes.md', (route) =>
     route.fulfill({
@@ -35,4 +46,16 @@ test('opens a remote file from the Open from URL modal', async ({ page }) => {
 
   await expect(page.locator('.cm-content')).toContainText('# GitHub Blob Note');
   await expect(page.getByRole('textbox', { name: 'Document name' })).toHaveValue('notes.md');
+});
+
+test('explains what is measured from the Help section', async ({ page }) => {
+  await page.goto('/');
+  await openSection(page, 'Help');
+  await page.getByRole('button', { name: 'Privacy and analytics' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Privacy' });
+  await expect(dialog).toContainText('Your documents stay on this device');
+  await expect(dialog).toContainText('Cloudflare Web Analytics');
+  await expect(dialog).toContainText('no cookies');
+  await expect(dialog).not.toContainText('telemetry');
 });

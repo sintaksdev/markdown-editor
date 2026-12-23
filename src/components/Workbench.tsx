@@ -15,6 +15,7 @@ type Panel =
   | 'history'
   | 'help'
   | 'shortcuts'
+  | 'privacy'
   | 'open-url';
 
 interface WorkbenchProps {
@@ -289,6 +290,12 @@ function SectionBody({ section, props, openInEditor }: SectionBodyProps) {
             icon="file"
             label="Open welcome guide"
             run={() => openInEditor(props.onOpenWelcomeGuide)}
+          />
+          <Action
+            icon="eye"
+            label="Privacy and analytics"
+            run={() => props.onOpenPanel('privacy')}
+            hint="What is stored on this device and what is counted"
           />
         </>
       ) : null}

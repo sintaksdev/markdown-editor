@@ -6,7 +6,7 @@
     <title>Markdown.ai.id by Sintaks.dev — offline-first Markdown &amp; HTML editor</title>
     <meta
       name="description"
-      content="Free, open-source, offline-first Markdown and HTML editor for cleaning up AI-generated output. Live preview with Mermaid and KaTeX, WYSIWYG editing, one-click export. Runs entirely in your browser — no account, no upload, no telemetry."
+      content="Free, open-source, offline-first Markdown and HTML editor for cleaning up AI-generated output. Live preview with Mermaid and KaTeX, WYSIWYG editing, one-click export. Runs entirely in your browser — no account, no upload, and no document data leaves your device."
     />
     <meta name="theme-color" content="#0062e1" />
     <meta name="color-scheme" content="light dark" />
@@ -17,6 +17,30 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="canonical" href="https://markdown.ai.id/" />
 
+    <!--
+      Resolves a linked document (`?url=...` or `/https://...`) and removes it from the
+      address bar before any deferred script runs, so the analytics beacon never sees a
+      URL that may carry a token. The app reads window.__linkedDocumentUrl.
+    -->
+    <script>
+      (function () {
+        try {
+          var params = new URLSearchParams(location.search);
+          if (params.get('share') === '1') return;
+          var url = params.get('url');
+          if (!url) {
+            var match = location.pathname.match(/^\/(https?):\/{1,2}(.+)$/i);
+            if (match) url = match[1].toLowerCase() + '://' + match[2] + location.search + location.hash;
+          }
+          if (!url) return;
+          window.__linkedDocumentUrl = url;
+          history.replaceState({}, '', '/');
+        } catch (error) {
+          /* keep the app usable if the URL cannot be rewritten */
+        }
+      })();
+    </script>
+
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Sintaks.dev Markdown Editor" />
@@ -24,7 +48,7 @@
     <meta property="og:title" content="Sintaks.dev Markdown Editor — clean up AI-generated Markdown &amp; HTML" />
     <meta
       property="og:description"
-      content="Offline-first editor with live preview, Mermaid diagrams, KaTeX math, and one-click export. Free and open source. No account, no upload, no telemetry."
+      content="Offline-first editor with live preview, Mermaid diagrams, KaTeX math, and one-click export. Free and open source. No account, no upload, no document data leaves your device."
     />
     <meta property="og:image" content="https://markdown.ai.id/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -37,7 +61,7 @@
     <meta name="twitter:title" content="Sintaks.dev Markdown Editor — clean up AI-generated Markdown &amp; HTML" />
     <meta
       name="twitter:description"
-      content="Offline-first editor with live preview, Mermaid diagrams, KaTeX math, and one-click export. Free and open source. No account, no upload, no telemetry."
+      content="Offline-first editor with live preview, Mermaid diagrams, KaTeX math, and one-click export. Free and open source. No account, no upload, no document data leaves your device."
     />
     <meta name="twitter:image" content="https://markdown.ai.id/og-image.png" />
     <meta name="twitter:image:alt" content="Sintaks.dev Markdown Editor — offline-first Markdown and HTML cleanup for AI output" />
@@ -50,7 +74,7 @@
       "name": "Sintaks.dev Markdown Editor",
       "alternateName": "markdown.ai.id",
       "url": "https://markdown.ai.id/",
-      "description": "A lightweight, offline-first Markdown and HTML editor for cleaning up output from AI assistants. Runs entirely in the browser: documents stay in IndexedDB on the device, nothing is uploaded, no account or telemetry.",
+      "description": "A lightweight, offline-first Markdown and HTML editor for cleaning up output from AI assistants. Runs entirely in the browser: documents stay in IndexedDB on the device, nothing is uploaded, and no account is required.",
       "applicationCategory": "DeveloperApplication",
       "applicationSubCategory": "Text Editor",
       "operatingSystem": "Any",
@@ -74,7 +98,7 @@
         "Copy as Markdown, rich HTML, or plain text",
         "Export as Markdown file, standalone HTML, or print to PDF",
         "Offline-first PWA, installable on desktop and mobile",
-        "Local-first storage in IndexedDB, no upload, no telemetry",
+        "Local-first storage in IndexedDB, no upload, no document data leaves your device",
         "Light and dark themes"
       ],
       "screenshot": "https://markdown.ai.id/og-image.png"
@@ -121,8 +145,8 @@
         <p class="lede">
           A lightweight, offline-first Markdown and HTML editor for cleaning up output from AI
           assistants. Everything runs in your browser: documents are stored locally on your
-          device, nothing is uploaded, and there is no account, no backend, and no telemetry.
-          The editor is free and open source.
+          device, nothing is uploaded, and there is no account and no backend. Usage is counted
+          with an anonymous, cookie-free page-view beacon. The editor is free and open source.
         </p>
 
         <h2>What it does</h2>
@@ -141,12 +165,19 @@
           IndexedDB storage with local snapshots. There is no server-side processing of
           document content.
         </p>
+        <p>
+          Usage is counted with Cloudflare Web Analytics: no cookies, no tracking identifiers,
+          no cross-site tracking, and no profile of you. It records page loads, referrer,
+          country, and basic device type, and never receives document content, file names, or
+          linked document URLs. Because nothing is stored on your device and no identifier is
+          created, the editor runs without a consent banner.
+        </p>
 
         <h2>Open source</h2>
         <p>
           The source code is available under the MIT license at
-          <a href="https://github.com/sintaksdev/markdown-editor"github.com/sintaksdev/markdown-editor</a
-          >. Built by <a href="https://www.sintaks.dev">sintaks.dev</a>.
+          <a href="https://github.com/sintaksdev/markdown-editor">github.com/sintaksdev/markdown-editor</a>.
+          Built by <a href="https://www.sintaks.dev">sintaks.dev</a>.
         </p>
 
         <p class="loading-note">Loading the editor…</p>

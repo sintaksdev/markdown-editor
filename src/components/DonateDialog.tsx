@@ -3,6 +3,7 @@ import Modal from './Modal';
 
 interface DonateDialogProps {
   onClose: () => void;
+  onOpenPrivacy?: () => void;
 }
 
 const PLATFORMS: { name: string; description: string; url: string }[] = [
@@ -28,7 +29,7 @@ const PLATFORMS: { name: string; description: string; url: string }[] = [
   },
 ];
 
-export default function DonateDialog({ onClose }: DonateDialogProps) {
+export default function DonateDialog({ onClose, onOpenPrivacy }: DonateDialogProps) {
   return (
     <Modal
       title="Support this project"
@@ -40,9 +41,17 @@ export default function DonateDialog({ onClose }: DonateDialogProps) {
       }
     >
       <p class="pane__note" style={{ margin: 0 }}>
-        The editor is free, open source, and has no ads or telemetry. If it saves you time, a
+        The editor is free, open source, and has no ads. Usage is counted with cookie-free
+        Cloudflare Web Analytics; your documents never leave your device. If it saves you time, a
         small donation helps keep it maintained. Every link opens in a new tab.
       </p>
+      {onOpenPrivacy ? (
+        <p class="pane__note" style={{ margin: 0 }}>
+          <button type="button" class="link-button" onClick={onOpenPrivacy}>
+            What is measured
+          </button>
+        </p>
+      ) : null}
       <ul class="donate__list">
         {PLATFORMS.map((platform) => (
           <li key={platform.name}>

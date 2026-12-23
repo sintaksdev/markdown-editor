@@ -9,8 +9,8 @@ export const openMenu = async (page: Page) => {
   if ((await menu.getAttribute('aria-expanded')) === 'false') await menu.click();
 };
 
-/** Expands a Files / Edit / Export section on both the desktop rail and the phone menu. */
-export const openSection = async (page: Page, name: 'Files' | 'Edit' | 'Export') => {
+/** Expands a Files / Edit / Export / Help section on both the desktop rail and the phone menu. */
+export const openSection = async (page: Page, name: 'Files' | 'Edit' | 'Export' | 'Help') => {
   await openMenu(page);
   const section = page.getByRole('button', { name, exact: true });
   if ((await section.getAttribute('aria-expanded')) === 'false') await section.click();

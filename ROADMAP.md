@@ -223,7 +223,7 @@ All candidates below are MIT/permissive, so forking, rebranding and self-hosting
 
 - **MIT License**, copyright you. You may deploy it on your own website, modify, rebrand, sell or keep it private — no obligations beyond keeping the license notice in copies of the code.
 - Anyone else may fork or reuse it under the same MIT terms.
-- Deployment target: **S3-compatible object storage** serving the static build at editor.sintaks.dev (HTTPS required for service workers — via CDN or a proxy in front of the bucket). Also works on any other static host (Cloudflare Pages, Netlify, GitHub Pages, your own server). No backend, no accounts, no telemetry.
+- Deployment target: **S3-compatible object storage** serving the static build at editor.sintaks.dev (HTTPS required for service workers — via CDN or a proxy in front of the bucket). Also works on any other static host (Cloudflare Pages, Netlify, GitHub Pages, your own server). No backend, no accounts; the only outbound telemetry is anonymous, cookie-free page-view counting through Cloudflare Web Analytics.
 - S3 deployment notes: upload `dist/` with correct `Content-Type` metadata; long-lived immutable cache headers for hashed assets, short/no-cache for `index.html` and `sw.js`; single-entry SPA at `/` so no rewrite rules are needed.
 - All third-party dependencies chosen above use permissive licenses (MIT/ISC/BSD/Apache-2.0), so bundling and self-hosting stay unrestricted.
 

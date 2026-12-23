@@ -1,7 +1,10 @@
 # Agent Instructions
 
 This repository owns the standalone Markdown and HTML editor for `sintaks.dev`, served at
-`markdown.ai.id`. It is a static, local-first PWA: no backend, no accounts, no telemetry.
+`markdown.ai.id`. It is a static, local-first PWA: no backend, no accounts. The only outbound
+telemetry is Cloudflare Web Analytics, a cookieless page-view beacon injected at the CDN edge
+rather than by this repository. Never send document content, file names, or linked-document URLs to
+it; the `?url=` parameter is stripped from the address bar before any script reads the location.
 
 ## Product direction
 
@@ -56,4 +59,6 @@ the editor shell, preview, and settings dialog and fails on serious or critical 
 ## Content accuracy
 
 Keep public claims consistent with the shipped behaviour. Do not add provider promises, pricing
-claims, or internal operational details to this repository.
+claims, or internal operational details to this repository. Privacy wording must match the deployed
+Cloudflare zone: Web Analytics is enabled with automatic edge injection, so if it is ever turned
+off, remove the page-view wording rather than leaving a claim that no longer describes the site.

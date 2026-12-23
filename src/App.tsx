@@ -16,6 +16,7 @@ import MarkdownHelp from './components/MarkdownHelp';
 import MathModal from './components/MathModal';
 import MermaidModal from './components/MermaidModal';
 import OpenUrlModal from './components/OpenUrlModal';
+import PrivacyDialog from './components/PrivacyDialog';
 import EditorContextMenu, { type ContextMenuState } from './components/EditorContextMenu';
 import DonateDialog from './components/DonateDialog';
 import ShortcutsDialog from './components/ShortcutsDialog';
@@ -90,6 +91,7 @@ type Panel =
   | 'math'
   | 'mermaid'
   | 'open-url'
+  | 'privacy'
   | null;
 
 interface RichEditorProps {
@@ -147,7 +149,9 @@ export default function App() {
   const richPane = useRef<HTMLDivElement>(null);
   const persistedOnce = useRef(false);
   const pendingRemoteUrl = useRef<string | null>(
-    typeof window === 'undefined' ? null : extractUrlFromLocation(window.location),
+    typeof window === 'undefined'
+      ? null
+      : (window.__linkedDocumentUrl ?? extractUrlFromLocation(window.location)),
   );
 
   const pwa = usePwa();
@@ -1019,6 +1023,8 @@ export default function App() {
         />
       ) : null}
 
+      {panel === 'privacy' ? <PrivacyDialog onClose={() => setPanel(null)} /> : null}
+
       {contextMenu ? (
         <EditorContextMenu
           menu={contextMenu}
@@ -1032,7 +1038,12 @@ export default function App() {
       ) : null}
 
       {panel === 'shortcuts' ? <ShortcutsDialog onClose={() => setPanel(null)} /> : null}
-      {panel === 'donate' ? <DonateDialog onClose={() => setPanel(null)} /> : null}
+      {panel === 'donate' ? (
+        <DonateDialog
+          onClose={() => setPanel(null)}
+          onOpenPrivacy={() => setPanel('privacy')}
+        />
+      ) : null}
 
       {panel === 'history' ? (
         <HistoryModal

@@ -17,4 +17,5 @@
 
 - [ ] Heavy additions are lazy-loaded chunks, not initial JS
 - [ ] Core editing still works offline after install
-- [ ] No telemetry, no backend calls, no new remote resources loaded by default
+- [ ] No new backend calls or remote resources (the Cloudflare analytics beacon is the only
+      exception, and it must never receive document data)

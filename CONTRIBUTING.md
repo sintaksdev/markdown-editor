@@ -42,8 +42,10 @@ pnpm test:e2e    # playwright, desktop and phone viewports
   network after install. If you add a lazily loaded feature, confirm it still
   loads offline after the service worker has cached it, or accept that it is
   online-only and degrade gracefully.
-- **Local first.** No telemetry, no backend calls, no remote resources by
-  default. Documents live in IndexedDB on the device.
+- **Local first.** No backend calls, and no remote resources beyond the
+  Cloudflare Web Analytics beacon, which the CDN injects rather than this
+  repository. Never send document content, file names, or linked document
+  URLs to analytics. Documents live in IndexedDB on the device.
 - **Tests.** Bug fixes should come with a regression test. New behaviour
   should be covered by unit tests, plus an end-to-end test when it touches
   user-facing flows.
