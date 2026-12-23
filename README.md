@@ -248,10 +248,11 @@ Two things to know when verifying the rule:
 
 `llms.txt`, `robots.txt`, and `sitemap.xml` describe the site to crawlers. `index.html` carries a
 single JSON-LD `@graph` with `Organization` (including a 512 px logo), `WebSite`, `WebPage`,
-`WebApplication`, `HowTo`, and `FAQPage`, and the FAQ and how-to steps are repeated verbatim in the
-`<footer>` that sits outside `#app` so they survive hydration. `tests/e2e/seo.spec.ts` enforces the
-title and description lengths, the required schema types, and a 500-word floor; run it before
-changing any page copy.
+`WebApplication`, `HowTo`, and `FAQPage`. The FAQ and how-to steps live inside the static `#app`
+shell for non-JS crawlers (keeping the mounted editor a full-viewport app with no footer below it)
+and are available to users from **Help → About & FAQ**. `tests/e2e/seo.spec.ts` enforces the title
+and description lengths, the required schema types, the About dialog, and a 500-word floor in the
+raw HTML.
 
 
 ### Continuous deployment

@@ -295,9 +295,10 @@
       }
 
       /*
-        Page content below the editor. It sits outside #app so it survives
-        hydration, which keeps the FAQPage and HowTo structured data matching
-        what is actually rendered.
+        Static footer content inside #app so crawlers that fetch raw HTML still
+        read the full About, HowTo, and FAQ text, while the mounted editor stays
+        a full-viewport app with no scrollable page underneath. Inside the app,
+        users open the same content from Help → About & FAQ.
       */
       .site-footer {
         max-width: 46rem;
@@ -389,9 +390,8 @@
 
         <p class="loading-note">Loading the editor…</p>
       </main>
-    </div>
 
-    <footer class="site-footer" id="about">
+      <footer class="site-footer" id="about">
       <h2>About Markdown.ai.id</h2>
       <p>
         Markdown.ai.id is a free, open-source Markdown and HTML editor built for output that comes
@@ -513,7 +513,8 @@
         Markdown.ai.id by <a href="https://www.sintaks.dev">sintaks.dev</a> ·
         <a href="https://github.com/sintaksdev/markdown-editor">GitHub repository</a> · MIT license
       </p>
-    </footer>
+      </footer>
+    </div>
     <noscript>
       <p>
         Sintaks.dev Markdown Editor is a free, offline-first Markdown and HTML editor that runs

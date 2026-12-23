@@ -16,6 +16,7 @@ type Panel =
   | 'help'
   | 'shortcuts'
   | 'privacy'
+  | 'about'
   | 'open-url';
 
 interface WorkbenchProps {
@@ -296,6 +297,12 @@ function SectionBody({ section, props, openInEditor }: SectionBodyProps) {
             label="Privacy and analytics"
             run={() => props.onOpenPanel('privacy')}
             hint="What is stored on this device and what is counted"
+          />
+          <Action
+            icon="help"
+            label="About & FAQ"
+            run={() => props.onOpenPanel('about')}
+            hint="About Markdown.ai.id, how-to guide, and common questions"
           />
           <a
             class="btn btn--ghost activity__action"

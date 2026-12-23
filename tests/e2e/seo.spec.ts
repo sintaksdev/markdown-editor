@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openSection } from './helpers';
 
 interface SchemaNode {
   '@type'?: string | string[];
@@ -69,7 +70,11 @@ test('publishes an Organization, WebPage, WebApplication, FAQPage and HowTo grap
   expect(howTo?.step?.length ?? 0).toBeGreaterThanOrEqual(3);
 });
 
-test('answers every schema FAQ question in the page markup', async ({ page }) => {
+test('answers every schema FAQ question in the raw HTML and About dialog', async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get('/')).text();
   await page.goto('/');
   const raw = await readGraph(page);
   const graph = JSON.parse(raw) as { '@graph'?: SchemaNode[] };
@@ -77,15 +82,30 @@ test('answers every schema FAQ question in the page markup', async ({ page }) =>
   const questions = (faq?.mainEntity ?? []).map((question) => question.name ?? '');
   expect(questions.length).toBeGreaterThanOrEqual(3);
 
-  const body = ((await page.locator('body').textContent()) ?? '').replace(/\s+/g, ' ');
   for (const question of questions) {
-    expect(body, `question missing from markup: ${question}`).toContain(question);
+    expect(html, `question missing from raw HTML: ${question}`).toContain(question);
+  }
+
+  // The full-viewport editor must not render a scrollable footer below it.
+  await expect(page.locator('#about')).toHaveCount(0);
+
+  await openSection(page, 'Help');
+  await page.getByRole('button', { name: 'About & FAQ' }).click();
+  const dialog = page.getByRole('dialog', { name: 'About Markdown.ai.id' });
+  await expect(dialog).toBeVisible();
+  for (const question of questions) {
+    await expect(dialog, `question missing from About dialog: ${question}`).toContainText(question);
   }
 });
 
-test('keeps enough page text for answer engines to quote', async ({ page }) => {
-  await page.goto('/');
-  const body = ((await page.locator('body').textContent()) ?? '').replace(/\s+/g, ' ');
+test('keeps enough raw HTML text for answer engines to quote', async ({ request }) => {
+  const html = await (await request.get('/')).text();
+  const body = html
+    .split('<body>')[1]
+    ?.replace(/<script[\s\S]*?<\/script>/g, ' ')
+    .replace(/<style[\s\S]*?<\/style>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ') ?? '';
   const words = body.split(' ').filter((word) => /[a-z0-9]/i.test(word));
   expect(words.length).toBeGreaterThanOrEqual(500);
 });

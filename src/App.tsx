@@ -15,6 +15,7 @@ import OutlineModal from './components/OutlineModal';
 import MarkdownHelp from './components/MarkdownHelp';
 import MathModal from './components/MathModal';
 import MermaidModal from './components/MermaidModal';
+import AboutDialog from './components/AboutDialog';
 import OpenUrlModal from './components/OpenUrlModal';
 import PrivacyDialog from './components/PrivacyDialog';
 import EditorContextMenu, { type ContextMenuState } from './components/EditorContextMenu';
@@ -92,6 +93,7 @@ type Panel =
   | 'mermaid'
   | 'open-url'
   | 'privacy'
+  | 'about'
   | null;
 
 interface RichEditorProps {
@@ -1024,6 +1026,13 @@ export default function App() {
       ) : null}
 
       {panel === 'privacy' ? <PrivacyDialog onClose={() => setPanel(null)} /> : null}
+
+      {panel === 'about' ? (
+        <AboutDialog
+          onClose={() => setPanel(null)}
+          onOpenPrivacy={() => setPanel('privacy')}
+        />
+      ) : null}
 
       {contextMenu ? (
         <EditorContextMenu
